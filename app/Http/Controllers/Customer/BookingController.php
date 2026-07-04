@@ -69,6 +69,11 @@ class BookingController extends Controller
         $pickupDateTime = Carbon::parse($request->start_date . ' ' . $request->pickup_time);
         $returnDateTime = Carbon::parse($request->end_date . ' ' . $request->return_time);
 
+        if ($pickupDateTime->lt(now())) {
+            return back()->withErrors(['pickup_time' => 'Waktu penjemputan tidak boleh di masa lalu'])
+                ->withInput();
+        }
+
         // Validate: return must be after pickup
         if ($returnDateTime->lte($pickupDateTime)) {
             return back()->withErrors(['return_time' => 'Waktu pengembalian harus setelah waktu penjemputan'])
@@ -82,9 +87,18 @@ class BookingController extends Controller
         $totalDays = (int) ceil($totalHours / 24);
         if ($totalDays < 1) $totalDays = 1;
 
+        // Tarif tambahan driver (per hari) — hanya bila customer memakai driver.
+        // Jenis 'dalam_kota'/'luar_kota' menentukan tarif dari config business.
+        // driver_fee = tarif per-hari × jumlah hari sewa.
+        $driverType = $request->driver_id ? $request->driver_type : null;
+        $driverRates = config('business.driver_rates', []);
+        $driverFee = $driverType && isset($driverRates[$driverType])
+            ? $driverRates[$driverType] * $totalDays
+            : 0;
+
         // Dibungkus transaction + lockForUpdate untuk mencegah race condition
         // (dua request bersamaan lolos cek overlap dan membuat double-booking).
-        $booking = DB::transaction(function () use ($request, $pickupDateTime, $returnDateTime, $totalDays) {
+        $booking = DB::transaction(function () use ($request, $pickupDateTime, $returnDateTime, $totalDays, $driverType, $driverFee) {
             // Lock baris mobil agar concurrent request menunggu
             $car = Car::lockForUpdate()->findOrFail($request->car_id);
 
@@ -148,13 +162,16 @@ class BookingController extends Controller
                 }
             }
 
-            $totalPrice = $totalDays * $car->price_per_day;
+            // Total = subtotal sewa mobil + biaya tambahan driver (bila ada)
+            $totalPrice = ($totalDays * $car->price_per_day) + $driverFee;
 
             // Create booking
             return Booking::create([
                 'user_id' => Auth::id(),
                 'car_id' => $request->car_id,
                 'driver_id' => $request->driver_id,
+                'driver_type' => $driverType,
+                'driver_fee' => $driverFee,
                 'start_date' => $request->start_date,
                 'pickup_time' => $request->pickup_time,
                 'end_date' => $request->end_date,
@@ -169,6 +186,7 @@ class BookingController extends Controller
                 'dropoff_lng' => $request->dropoff_lng,
                 'status' => 'pending',
                 'payment_status' => 'unpaid',
+                'payment_window_started_at' => now(),
                 'notes' => $request->notes,
             ]);
         });
@@ -232,6 +250,7 @@ class BookingController extends Controller
             // Update booking
             $booking->update([
                 'payment_proof' => $path,
+                'payment_proof_uploaded_at' => now(),
             ]);
 
             return back()->with('success', 'Bukti pembayaran berhasil diupload. Menunggu verifikasi admin.');

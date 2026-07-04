@@ -76,6 +76,8 @@ classDiagram
         +int user_id
         +int car_id
         +int driver_id
+        +string driver_type
+        +decimal driver_fee
         +date start_date
         +time pickup_time
         +date end_date
@@ -91,6 +93,8 @@ classDiagram
         +string status
         +string payment_status
         +string payment_proof
+        +datetime payment_proof_uploaded_at
+        +datetime payment_window_started_at
         +string delivery_proof
         +string payment_type
         +string payment_channel
@@ -103,6 +107,7 @@ classDiagram
         +user() BelongsTo
         +car() BelongsTo
         +driver() BelongsTo
+        +releaseResources() void
         +isPending() bool
         +isConfirmed() bool
         +isOngoing() bool
@@ -114,6 +119,7 @@ classDiagram
         +scopeConfirmed(query)
         +scopeOngoing(query)
         +scopeBlockingSlot(query)
+        +pickupDateTime() Carbon
         +paymentDeadline() Carbon
         +isPaymentExpired() bool
         +getPaymentProofUrlAttribute() string
@@ -262,7 +268,7 @@ classDiagram
     class MidtransService {
         <<service>>
         +configure()$ void
-        +createSnapToken(Booking)$ string
+        +createSnapToken(Booking, bool forceNew=false)$ string
         +handleNotification(notification)$ array
         +verifySignature(orderId, statusCode, grossAmount, serverKey)$ string
     }
@@ -306,7 +312,13 @@ classDiagram
 - **Verifikasi akun**: `User.verification_status` `unverified` → `pending` → `verified`.
   Customer **wajib** `verified` (`isVerified()`) sebelum dapat membuat booking.
 - **Pembayaran**: `MidtransService` membuat Snap token & memproses notifikasi/sinkronisasi.
-  `Booking.paymentDeadline()` / `isPaymentExpired()` menghitung batas waktu bayar;
-  `scopeBlockingSlot()` menentukan booking yang masih mengunci slot mobil/driver.
+  `order_id` stabil selama flow normal; token baru dipaksa hanya lewat `forceNew`.
+  `Booking.paymentDeadline()` / `isPaymentExpired()` menghitung batas waktu bayar dan
+  mengabaikan booking manual yang `payment_proof_uploaded_at` sudah terisi.
+- **Slot booking**: `scopeBlockingSlot()` menahan slot untuk `confirmed`/`ongoing`, serta
+  `pending` yang masih dalam payment window atau bukti manual sedang review.
 - **Auto-expire**: command `bookings:expire-pending` (dijadwalkan tiap menit pada
-  `routes/console.php`) membatalkan booking pending yang melewati batas waktu pembayaran.
+  `routes/console.php`) membatalkan booking pending unpaid tanpa bukti review yang melewati
+  `COALESCE(payment_window_started_at, created_at)`.
+- **Resource release**: `Booking.releaseResources()` dipakai oleh admin dan webhook Midtrans
+  agar mobil/driver dibebaskan hanya bila tidak dipakai booking `ongoing` lain.

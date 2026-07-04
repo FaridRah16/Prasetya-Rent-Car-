@@ -15,6 +15,7 @@
     .auth-card {
         max-width: 450px;
         width: 100%;
+        margin: 0 auto;
     }
     
     .auth-card .card {
@@ -75,7 +76,7 @@
                 <div class="auth-card">
                     <div class="card">
                         <div class="card-header text-center">
-                            <h4 class="mb-0">
+                            <h4 class="mb-0 d-flex justify-content-center align-items-center gap-2">
                                 <i class="bi bi-person-plus"></i> Daftar Akun Baru
                             </h4>
                         </div>

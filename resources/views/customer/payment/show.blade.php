@@ -91,6 +91,15 @@
                     <td>Driver</td>
                     <td>{{ $booking->driver->name }}</td>
                 </tr>
+                @if($booking->driver_fee > 0)
+                <tr>
+                    <td>Biaya Driver</td>
+                    <td>
+                        {{ $booking->driver_type === 'luar_kota' ? 'Luar Kota' : 'Dalam Kota' }}
+                        &middot; Rp {{ number_format($booking->driver_fee, 0, ',', '.') }}
+                    </td>
+                </tr>
+                @endif
                 @endif
                 <tr>
                     <td>Total Pembayaran</td>

@@ -286,7 +286,7 @@
                             <i class="bi bi-check-circle"></i> <strong>Bukti pengantaran sudah dikirim</strong>
                         </div>
                         <div class="mb-3">
-                            <img src="{{ route('secure.delivery', $task->id) }}"
+                            <img src="{{ route('secure.delivery', $task->id, false) }}"
                                  alt="Bukti Pengantaran"
                                  class="img-fluid rounded" 
                                  style="max-height: 200px; width: 100%; object-fit: cover;">

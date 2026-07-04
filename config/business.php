@@ -17,19 +17,6 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Batas Waktu Booking Pending (jam)
-    |--------------------------------------------------------------------------
-    |
-    | Booking berstatus 'pending' yang belum dibayar akan otomatis dibatalkan
-    | (lewat command bookings:expire-pending) setelah melewati jumlah jam ini,
-    | dan tidak lagi mengunci tanggal pada pengecekan bentrok.
-    |
-    */
-
-    'pending_ttl_hours' => (int) env('BOOKING_PENDING_TTL_HOURS', 24),
-
-    /*
-    |--------------------------------------------------------------------------
     | Batas Waktu Pembayaran (menit)
     |--------------------------------------------------------------------------
     |
@@ -41,5 +28,22 @@ return [
     */
 
     'payment_window_minutes' => (int) env('BOOKING_PAYMENT_WINDOW_MINUTES', 30),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Tarif Tambahan Driver (per hari)
+    |--------------------------------------------------------------------------
+    |
+    | Bila customer memesan dengan driver, dikenakan tarif tambahan PER HARI
+    | sesuai jenis perjalanan: 'dalam_kota' atau 'luar_kota'. Total biaya driver
+    | = tarif × jumlah hari sewa, lalu ditambahkan ke total pembayaran (dan ikut
+    | tersinkron ke pembayaran Midtrans). Booking tanpa driver tidak dikenai ini.
+    |
+    */
+
+    'driver_rates' => [
+        'dalam_kota' => (int) env('DRIVER_RATE_DALAM_KOTA', 250000),
+        'luar_kota'  => (int) env('DRIVER_RATE_LUAR_KOTA', 350000),
+    ],
 
 ];

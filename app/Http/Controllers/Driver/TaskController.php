@@ -61,6 +61,10 @@ class TaskController extends Controller
             ->where('status', 'confirmed')
             ->findOrFail($id);
 
+        if ($task->pickupDateTime()->gt(now())) {
+            return back()->with('error', 'Tugas belum memasuki jadwal penjemputan.');
+        }
+
         DB::transaction(function () use ($task) {
             $task->update(['status' => 'ongoing']);
 

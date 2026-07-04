@@ -141,6 +141,9 @@
                             <small class="text-muted">Driver</small>
                             <p class="mb-0">
                                 <i class="bi bi-person"></i> {{ $booking->driver->name ?? '-' }}
+                                @if($booking->driver_type)
+                                    <span class="badge bg-secondary">{{ $booking->driver_type === 'luar_kota' ? 'Luar Kota' : 'Dalam Kota' }}</span>
+                                @endif
                                 @if($booking->driver)
                                     @if($booking->driver->phone)
                                         <small class="text-muted">({{ $booking->driver->phone }})</small>
@@ -170,7 +173,21 @@
         </div>
 
         <!-- Payment Section -->
-        @if($booking->status === 'pending' && $booking->payment_status === 'unpaid')
+        @if($booking->status === 'pending' && $booking->payment_status === 'unpaid' && $booking->payment_proof_uploaded_at)
+            <div class="card mb-4 border-warning">
+                <div class="card-header bg-warning">
+                    <h5 class="mb-0"><i class="bi bi-clock-history"></i> Pembayaran Menunggu Verifikasi</h5>
+                </div>
+                <div class="card-body">
+                    <p class="mb-2">
+                        Bukti pembayaran sudah diterima dan sedang menunggu verifikasi admin.
+                    </p>
+                    <small class="text-muted">
+                        Diupload pada {{ $booking->payment_proof_uploaded_at->copy()->timezone('Asia/Jakarta')->format('d M Y, H:i') }} WIB.
+                    </small>
+                </div>
+            </div>
+        @elseif($booking->status === 'pending' && $booking->payment_status === 'unpaid')
             @php
                 $paymentDeadline = $booking->paymentDeadline();
                 $midtransConfigured = config('midtrans.server_key') && config('midtrans.client_key');
@@ -355,7 +372,7 @@
                     <h5 class="mb-0"><i class="bi bi-image"></i> Bukti Pembayaran</h5>
                 </div>
                 <div class="card-body">
-                    <img src="{{ route('secure.payment', $booking->id) }}"
+                    <img src="{{ route('secure.payment', $booking->id, false) }}"
                          alt="Payment Proof"
                          class="payment-proof-preview img-fluid">
                     <p class="mt-3 mb-0">
@@ -390,6 +407,12 @@
                     <span>Durasi</span>
                     <span class="fw-bold">{{ $booking->total_days }} hari</span>
                 </div>
+                @if($booking->driver_fee > 0)
+                <div class="d-flex justify-content-between mb-2">
+                    <span>Biaya Driver <small class="text-muted">({{ $booking->driver_type === 'luar_kota' ? 'Luar Kota' : 'Dalam Kota' }})</small></span>
+                    <span class="fw-bold">Rp {{ number_format($booking->driver_fee, 0, ',', '.') }}</span>
+                </div>
+                @endif
                 <hr>
                 <div class="d-flex justify-content-between mb-0">
                     <strong>Total</strong>
@@ -404,7 +427,7 @@
                 <h5 class="mb-0">Aksi</h5>
             </div>
             <div class="card-body d-grid gap-2">
-                @if($booking->status === 'pending' && $booking->payment_status === 'unpaid')
+                @if($booking->status === 'pending' && $booking->payment_status === 'unpaid' && ! $booking->payment_proof_uploaded_at)
                     @if(config('midtrans.server_key') && config('midtrans.client_key'))
                         <a href="{{ route('customer.payment.show', $booking->id) }}" class="btn btn-primary w-100">
                             <i class="bi bi-credit-card"></i> Bayar via Midtrans

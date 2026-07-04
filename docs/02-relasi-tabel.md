@@ -73,3 +73,8 @@ graph LR
 > FK `bookings.user_id` & `bookings.car_id` menggunakan **RESTRICT**: user/mobil yang
 > masih memiliki riwayat booking tidak dapat dihapus, melindungi data finansial & audit.
 > `drivers.user_id` tetap **CASCADE**; `bookings.driver_id` tetap **SET NULL**.
+
+> Guard aplikasi: walau FK `bookings.driver_id` memakai **SET NULL**, admin tidak boleh
+> menghapus user-driver atau mengubah role driver bila user tersebut masih punya booking
+> aktif (`pending`, `confirmed`, `ongoing`) atau riwayat tugas. Ini mencegah booking
+> berbayar kehilangan driver tanpa audit.

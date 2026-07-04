@@ -25,6 +25,11 @@ class UserController extends Controller
             $query->where('role', $request->role);
         }
 
+        // Filter by verification status (dipakai pengingat dashboard)
+        if ($request->filled('verification_status')) {
+            $query->where('verification_status', $request->verification_status);
+        }
+
         // Search
         if ($request->filled('search')) {
             $query->where(function($q) use ($request) {
@@ -102,6 +107,16 @@ class UserController extends Controller
     {
         $user = User::findOrFail($id);
 
+        if ($user->isDriver() && $request->role !== 'driver') {
+            if ($user->bookingsAsDriver()->whereIn('status', ['pending', 'confirmed', 'ongoing'])->exists()) {
+                return back()->with('error', 'Tidak dapat mengubah role driver yang masih memiliki booking aktif.');
+            }
+
+            if ($user->bookingsAsDriver()->exists()) {
+                return back()->with('error', 'Tidak dapat mengubah role driver yang memiliki riwayat tugas. Data dipertahankan untuk audit.');
+            }
+        }
+
         DB::transaction(function () use ($request, $user) {
             $user->fill([
                 'name' => $request->name,
@@ -168,8 +183,20 @@ class UserController extends Controller
             return back()->with('error', 'Tidak dapat menghapus user yang memiliki booking aktif');
         }
 
+        $activeDriverBookings = $user->bookingsAsDriver()
+            ->whereIn('status', ['pending', 'confirmed', 'ongoing'])
+            ->count();
+
+        if ($activeDriverBookings > 0) {
+            return back()->with('error', 'Tidak dapat menghapus driver yang masih memiliki booking aktif');
+        }
+
         if ($user->bookings()->exists()) {
             return back()->with('error', 'Tidak dapat menghapus user yang memiliki riwayat booking. Data dipertahankan untuk keperluan audit.');
+        }
+
+        if ($user->bookingsAsDriver()->exists()) {
+            return back()->with('error', 'Tidak dapat menghapus driver yang memiliki riwayat tugas. Data dipertahankan untuk keperluan audit.');
         }
 
         // Hapus file avatar dari storage jika ada

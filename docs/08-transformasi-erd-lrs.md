@@ -42,6 +42,8 @@ dengan jumlah entitas (**4 record**).
 | `sim_photo`, `avatar`, `payment_proof`, `delivery_proof` | User / Booking | Hanya menyimpan **path** berkas; file fisik berada di storage (disajikan ber-otorisasi via `SecureFileController`). |
 | Koordinat `pickup_lat/lng`, `dropoff_lat/lng` | Booking | Tetap sebagai atribut `decimal(10,7)` pada record bookings. |
 | `midtrans_response` | Booking | Respons mentah Midtrans disimpan sebagai **JSON** pada satu kolom (audit trail), bukan tabel terpisah. |
+| `driver_type`, `driver_fee` | Booking | Tarif driver disimpan pada record booking agar histori biaya tidak berubah saat config tarif berubah. |
+| `payment_proof_uploaded_at`, `payment_window_started_at` | Booking | State review bukti bayar dan awal countdown disimpan sebagai timestamp, bukan tabel status terpisah. |
 
 ## Langkah Transformasi (Ringkas)
 

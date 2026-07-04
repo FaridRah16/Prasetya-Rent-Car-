@@ -32,11 +32,12 @@ class ExpirePendingBookings extends Command
         // Batas waktu pembayaran (menit) adalah jendela yang mengikat: booking
         // pending yang belum dibayar melewatinya akan dibatalkan otomatis.
         $windowMinutes = (int) config('business.payment_window_minutes', 30);
-        $cutoff = now()->subMinutes($windowMinutes);
+        $cutoff = now()->subMinutes($windowMinutes)->toDateTimeString();
 
         $count = Booking::where('status', 'pending')
             ->where('payment_status', 'unpaid')
-            ->where('created_at', '<', $cutoff)
+            ->whereNull('payment_proof_uploaded_at')
+            ->whereRaw('COALESCE(payment_window_started_at, created_at) < ?', [$cutoff])
             ->update(['status' => 'cancelled']);
 
         $this->info("{$count} booking pending kedaluwarsa (batas waktu pembayaran {$windowMinutes} menit) dibatalkan.");

@@ -4,23 +4,38 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
-use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-// CATATAN KEAMANAN: 'role', 'verification_status', dan 'verified_at' SENGAJA
-// tidak mass-assignable untuk mencegah privilege-escalation / self-verify.
-// Field tersebut hanya boleh di-set eksplisit (mis. $user->role = ...).
-#[Fillable(['name', 'email', 'password', 'phone', 'whatsapp_number', 'avatar', 'sim_photo'])]
-#[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
+
+    /**
+     * The attributes that are mass assignable.
+     *
+     * CATATAN KEAMANAN: 'role', 'verification_status', dan 'verified_at' SENGAJA
+     * tidak mass-assignable untuk mencegah privilege-escalation / self-verify.
+     * Field tersebut hanya boleh di-set eksplisit (mis. $user->role = ...).
+     *
+     * @var list<string>
+     */
+    protected $fillable = [
+        'name', 'email', 'password', 'phone', 'whatsapp_number', 'avatar', 'sim_photo',
+    ];
+
+    /**
+     * The attributes that should be hidden for serialization.
+     *
+     * @var list<string>
+     */
+    protected $hidden = [
+        'password', 'remember_token',
+    ];
 
     /**
      * Get the attributes that should be cast.

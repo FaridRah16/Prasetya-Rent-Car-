@@ -76,7 +76,7 @@
         align-items: center;
         justify-content: center;
         border-radius: 16px;
-        margin-bottom: 1.5rem;
+        margin: 0 auto 1.5rem auto;
         font-size: 2rem;
     }
     

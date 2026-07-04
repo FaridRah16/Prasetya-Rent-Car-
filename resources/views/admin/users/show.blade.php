@@ -84,8 +84,8 @@
 
                     @if($user->sim_photo)
                         <p class="mb-1"><strong>Foto SIM:</strong></p>
-                        <a href="{{ route('secure.sim', $user->id) }}" target="_blank" rel="noopener noreferrer">
-                            <img src="{{ route('secure.sim', $user->id) }}"
+                        <a href="{{ route('secure.sim', $user->id, false) }}" target="_blank" rel="noopener noreferrer">
+                            <img src="{{ route('secure.sim', $user->id, false) }}"
                                  alt="Foto SIM"
                                  class="img-fluid rounded border mb-3"
                                  style="max-height: 220px; width: 100%; object-fit: cover;">

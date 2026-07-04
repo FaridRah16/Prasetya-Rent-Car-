@@ -26,11 +26,14 @@ Sistem mendukung **dua jalur pembayaran**:
    (bank transfer/VA, GoPay, QRIS, dll). Status disinkronkan via webhook
    (`/api/payment/notification`) maupun pengecekan manual ke Midtrans API.
 2. **Transfer manual + upload bukti** (alternatif) — customer mengunggah bukti
-   transfer, lalu admin memverifikasi.
+   transfer, booking masuk review admin, lalu admin memverifikasi atau menolak.
 
 Booking berstatus `pending` yang belum dibayar akan **dibatalkan otomatis** setelah
 melewati batas waktu pembayaran (`payment_window_minutes`, default 30 menit) lewat
-command terjadwal `bookings:expire-pending` dan mekanisme *lazy-expire*.
+command terjadwal `bookings:expire-pending` dan mekanisme *lazy-expire*. Jika bukti
+manual sudah diupload (`payment_proof_uploaded_at` terisi), auto-cancel berhenti sampai
+admin memverifikasi/menolak. Jika ditolak, countdown dimulai ulang dari
+`payment_window_started_at`.
 
 ## Daftar Diagram
 
@@ -52,7 +55,8 @@ command terjadwal `bookings:expire-pending` dan mekanisme *lazy-expire*.
 - **User** — akun pengguna (admin / customer / driver) sekaligus data verifikasi akun
 - **Car** — data mobil yang disewakan (termasuk transmisi & bahan bakar)
 - **Driver** — profil driver (terhubung 1:1 ke User berperan driver)
-- **Booking** — transaksi penyewaan mobil, termasuk data pembayaran Midtrans
+- **Booking** — transaksi penyewaan mobil, termasuk data pembayaran Midtrans, biaya driver,
+  dan state review pembayaran manual
 
 > Catatan: fitur **Review** sudah **dihapus** dari sistem (tabel `reviews` di-drop
 > lewat migration `2026_06_21_140000_drop_reviews_table`). Domain bisnis kini terdiri

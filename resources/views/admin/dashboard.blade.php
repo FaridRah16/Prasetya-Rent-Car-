@@ -5,6 +5,70 @@
 
 @section('content')
 
+{{-- ===== PENGINGAT ADMIN ===== --}}
+@if($pendingVerifications > 0 || $activeBookingsCount > 0)
+<div class="row mb-2">
+    <div class="col-12">
+        <h5 class="mb-3"><i class="bi bi-bell-fill text-warning"></i> Pengingat</h5>
+    </div>
+
+    @if($pendingVerifications > 0)
+    <div class="col-lg-6 mb-3">
+        <div class="alert alert-warning shadow-sm mb-0 h-100">
+            <div class="d-flex justify-content-between align-items-start">
+                <div class="flex-grow-1">
+                    <h6 class="alert-heading mb-2">
+                        <i class="bi bi-person-badge"></i> {{ $pendingVerifications }} user menunggu verifikasi
+                    </h6>
+                    <ul class="small mb-2 ps-3">
+                        @foreach($pendingVerificationUsers as $u)
+                            <li>{{ $u->name }} <span class="text-muted">({{ $u->email }})</span></li>
+                        @endforeach
+                        @if($pendingVerifications > $pendingVerificationUsers->count())
+                            <li class="text-muted">…dan {{ $pendingVerifications - $pendingVerificationUsers->count() }} lainnya</li>
+                        @endif
+                    </ul>
+                    <a href="{{ route('admin.users.index', ['verification_status' => 'pending']) }}" class="btn btn-sm btn-warning">
+                        <i class="bi bi-check2-circle"></i> Verifikasi Sekarang
+                    </a>
+                </div>
+                <span class="badge bg-warning text-dark fs-6 ms-2">{{ $pendingVerifications }}</span>
+            </div>
+        </div>
+    </div>
+    @endif
+
+    @if($activeBookingsCount > 0)
+    <div class="col-lg-6 mb-3">
+        <div class="alert alert-info shadow-sm mb-0 h-100">
+            <div class="d-flex justify-content-between align-items-start">
+                <div class="flex-grow-1">
+                    <h6 class="alert-heading mb-2">
+                        <i class="bi bi-car-front"></i> {{ $activeBookingsCount }} mobil sedang dibooking
+                    </h6>
+                    <ul class="small mb-2 ps-3">
+                        @foreach($activeBookings->take(5) as $b)
+                            <li>
+                                {{ $b->car->name }} — {{ $b->user->name }}
+                                <span class="text-muted">({{ $b->start_date->format('d M') }})</span>
+                            </li>
+                        @endforeach
+                        @if($activeBookingsCount > 5)
+                            <li class="text-muted">…dan {{ $activeBookingsCount - 5 }} lainnya</li>
+                        @endif
+                    </ul>
+                    <a href="{{ route('admin.bookings.index') }}" class="btn btn-sm btn-info">
+                        <i class="bi bi-list-check"></i> Lihat Booking
+                    </a>
+                </div>
+                <span class="badge bg-info fs-6 ms-2">{{ $activeBookingsCount }}</span>
+            </div>
+        </div>
+    </div>
+    @endif
+</div>
+@endif
+
 <div class="row">
     <div class="col-xl-3 col-md-6">
         <div class="stat-card bg-blue position-relative">

@@ -69,6 +69,8 @@ erDiagram
         bigint user_id FK
         bigint car_id FK
         bigint driver_id FK
+        varchar driver_type
+        decimal driver_fee
         date start_date
         time pickup_time
         date end_date
@@ -84,6 +86,8 @@ erDiagram
         enum status
         enum payment_status
         varchar payment_proof
+        timestamp payment_proof_uploaded_at
+        timestamp payment_window_started_at
         varchar delivery_proof
         varchar payment_type
         varchar payment_channel

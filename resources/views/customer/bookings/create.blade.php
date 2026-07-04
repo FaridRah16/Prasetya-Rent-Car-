@@ -240,6 +240,9 @@
 
                     <div id="driver_selection" style="display: {{ $withDriver ? 'block' : 'none' }};">
                         @if($drivers->count() > 0)
+                            @php
+                                $driverRates = config('business.driver_rates', ['dalam_kota' => 250000, 'luar_kota' => 350000]);
+                            @endphp
                             <select class="form-select @error('driver_id') is-invalid @enderror" name="driver_id" id="driver_id">
                                 <option value="">Pilih Driver</option>
                                 @foreach($drivers as $driver)
@@ -249,6 +252,40 @@
                                 @endforeach
                             </select>
                             @error('driver_id')
+                                <div class="text-danger mt-2">{{ $message }}</div>
+                            @enderror
+
+                            <!-- Tarif Tambahan Driver -->
+                            <label class="form-label mt-3">Tarif Tambahan Driver <span class="text-danger">*</span></label>
+                            <div class="row g-2">
+                                <div class="col-md-6">
+                                    <div class="form-check border rounded p-3 h-100">
+                                        <input class="form-check-input driver-type-radio" type="radio"
+                                               name="driver_type" id="driver_dalam_kota"
+                                               value="dalam_kota"
+                                               data-rate="{{ $driverRates['dalam_kota'] }}"
+                                               @checked(old('driver_type') == 'dalam_kota')>
+                                        <label class="form-check-label w-100" for="driver_dalam_kota">
+                                            <strong><i class="bi bi-building"></i> Dalam Kota</strong><br>
+                                            <span class="text-warning fw-bold">Rp {{ number_format($driverRates['dalam_kota'], 0, ',', '.') }}/hari</span>
+                                        </label>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="form-check border rounded p-3 h-100">
+                                        <input class="form-check-input driver-type-radio" type="radio"
+                                               name="driver_type" id="driver_luar_kota"
+                                               value="luar_kota"
+                                               data-rate="{{ $driverRates['luar_kota'] }}"
+                                               @checked(old('driver_type') == 'luar_kota')>
+                                        <label class="form-check-label w-100" for="driver_luar_kota">
+                                            <strong><i class="bi bi-signpost-split"></i> Luar Kota</strong><br>
+                                            <span class="text-warning fw-bold">Rp {{ number_format($driverRates['luar_kota'], 0, ',', '.') }}/hari</span>
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                            @error('driver_type')
                                 <div class="text-danger mt-2">{{ $message }}</div>
                             @enderror
                         @else
@@ -292,6 +329,11 @@
                 <div class="mb-3">
                     <small class="text-white-50">Harga per Hari</small>
                     <p class="mb-0 fw-bold" id="summary_price">Rp -</p>
+                </div>
+
+                <div class="mb-3" id="summary_driver_row" style="display: none;">
+                    <small class="text-white-50">Biaya Driver <span id="summary_driver_label"></span></small>
+                    <p class="mb-0 fw-bold" id="summary_driver_fee">Rp 0</p>
                 </div>
 
                 <hr style="border-color: rgba(255,255,255,0.3);">
@@ -364,10 +406,20 @@
     // Driver option toggle
     document.getElementById('with_driver').addEventListener('change', function() {
         document.getElementById('driver_selection').style.display = 'block';
+        updateSummary();
     });
     document.getElementById('no_driver').addEventListener('change', function() {
         document.getElementById('driver_selection').style.display = 'none';
-        document.getElementById('driver_id').value = '';
+        const driverSelect = document.getElementById('driver_id');
+        if (driverSelect) driverSelect.value = '';
+        // Reset pilihan tarif driver agar tidak ikut terkirim/terhitung
+        document.querySelectorAll('.driver-type-radio').forEach(r => r.checked = false);
+        updateSummary();
+    });
+
+    // Recompute total saat jenis tarif driver berubah
+    document.querySelectorAll('.driver-type-radio').forEach(function(radio) {
+        radio.addEventListener('change', updateSummary);
     });
 
     // Date/time change listeners
@@ -392,7 +444,28 @@
             }
         }
 
-        const total = duration * selectedCarPrice;
+        // Biaya tambahan driver (per hari × durasi) — hanya bila "Dengan Driver"
+        // dipilih dan salah satu jenis tarif (dalam/luar kota) tercentang.
+        let driverRate = 0;
+        let driverLabel = '';
+        const withDriver = document.getElementById('with_driver')?.checked;
+        const checkedDriverType = document.querySelector('.driver-type-radio:checked');
+        if (withDriver && checkedDriverType) {
+            driverRate = parseFloat(checkedDriverType.dataset.rate) || 0;
+            driverLabel = checkedDriverType.value === 'dalam_kota' ? '(Dalam Kota)' : '(Luar Kota)';
+        }
+        const driverFee = driverRate * duration;
+
+        const driverRow = document.getElementById('summary_driver_row');
+        if (driverFee > 0) {
+            driverRow.style.display = 'block';
+            document.getElementById('summary_driver_label').textContent = driverLabel;
+            document.getElementById('summary_driver_fee').textContent = 'Rp ' + driverFee.toLocaleString('id-ID');
+        } else {
+            driverRow.style.display = 'none';
+        }
+
+        const total = (duration * selectedCarPrice) + driverFee;
         document.getElementById('summary_car').textContent = selectedCarName || '-';
         document.getElementById('summary_duration').textContent = duration > 0 ? duration + ' hari' : '- hari';
         document.getElementById('summary_price').textContent = 'Rp ' + selectedCarPrice.toLocaleString('id-ID');

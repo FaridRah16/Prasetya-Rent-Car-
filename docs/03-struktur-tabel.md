@@ -67,12 +67,14 @@ nilai default, dan constraint diambil 100% sesuai definisi `Schema::create` /
 | user_id | bigint UNSIGNED | TIDAK | — | **FK** → `users.id` (**restrict**) — pemesan |
 | car_id | bigint UNSIGNED | TIDAK | — | **FK** → `cars.id` (**restrict**) |
 | driver_id | bigint UNSIGNED | YA | NULL | **FK** → `users.id` (set null) — driver |
+| driver_type | varchar(255) | YA | NULL | Jenis tarif driver: `dalam_kota` / `luar_kota` |
+| driver_fee | decimal(10,2) | TIDAK | `0` | Total biaya driver untuk booking |
 | start_date | date | TIDAK | — | Tanggal mulai sewa |
 | pickup_time | time | YA | NULL | Jam penjemputan |
 | end_date | date | TIDAK | — | Tanggal selesai sewa |
 | return_time | time | YA | NULL | Jam pengembalian |
 | total_days | int | TIDAK | — | Total hari (ceil jam/24) |
-| total_price | decimal(10,2) | TIDAK | — | total_days × price_per_day |
+| total_price | decimal(10,2) | TIDAK | — | `(total_days × price_per_day) + driver_fee` |
 | pickup_location | varchar(255) | TIDAK | — | Lokasi penjemputan |
 | pickup_lat | decimal(10,7) | YA | NULL | Koordinat lat penjemputan |
 | pickup_lng | decimal(10,7) | YA | NULL | Koordinat lng penjemputan |
@@ -82,6 +84,8 @@ nilai default, dan constraint diambil 100% sesuai definisi `Schema::create` /
 | status | enum | TIDAK | `pending` | `pending` \| `confirmed` \| `ongoing` \| `completed` \| `cancelled` |
 | payment_status | enum | TIDAK | `unpaid` | `unpaid` \| `paid` |
 | payment_proof | varchar(255) | YA | NULL | Bukti transfer manual |
+| payment_proof_uploaded_at | timestamp | YA | NULL | Waktu bukti manual masuk review admin |
+| payment_window_started_at | timestamp | YA | NULL | Awal countdown pembayaran |
 | delivery_proof | varchar(255) | YA | NULL | Bukti pengantaran (oleh driver) |
 | payment_type | varchar(255) | YA | NULL | Tipe pembayaran Midtrans (bank_transfer, gopay, qris) |
 | payment_channel | varchar(255) | YA | NULL | Channel (bca, bni, gopay, qris) |
@@ -108,6 +112,9 @@ Untuk mempercepat pengecekan bentrok (overlap) & filter daftar booking
 | `bookings_driver_dates_index` | `driver_id`, `start_date`, `end_date` |
 | `bookings_created_at_index` | `created_at` |
 
+> Auto-expire memakai `COALESCE(payment_window_started_at, created_at)` dan hanya berlaku
+> untuk booking `pending` + `unpaid` tanpa `payment_proof_uploaded_at`.
+
 > Catatan: tabel `reviews` sudah **dihapus** dari skema (migration
 > `2026_06_21_140000_drop_reviews_table`).
 
@@ -131,7 +138,8 @@ stateDiagram-v2
         [*] --> pending
         pending --> confirmed : pembayaran lunas (Midtrans settlement / admin verifikasi)
         pending --> cancelled : dibatalkan customer
-        pending --> cancelled : batas waktu pembayaran habis (auto-expire / Midtrans expire)
+        pending --> cancelled : batas waktu pembayaran habis tanpa bukti review / Midtrans expire
+        pending --> pending : upload bukti manual (payment_proof_uploaded_at terisi)
         confirmed --> ongoing : driver mulai tugas / admin set ongoing
         ongoing --> completed : admin menyelesaikan
         confirmed --> cancelled : admin batalkan

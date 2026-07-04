@@ -49,7 +49,7 @@ sequenceDiagram
     actor A as Admin
     participant PC as Customer\ProfileController
     participant UC as Admin\UserController
-    participant S as Storage (public)
+    participant S as Storage (local/private)
     participant U as User Model
 
     C->>PC: POST /customer/profile/verification (phone, sim_photo)
@@ -105,19 +105,21 @@ sequenceDiagram
     BC->>BC: validate(input)
     BC->>BC: hitung pickup/return datetime
     BC->>BC: cek return > pickup
+    BC->>BC: cek pickup datetime >= now
     BC->>BC: total_days = ceil(jam/24)
+    BC->>BC: hitung driver_type + driver_fee
     BC->>DB: DB::transaction(...)
     activate DB
     DB->>Car: lockForUpdate()->findOrFail(car_id)
     Car-->>DB: data mobil (terkunci)
-    DB->>DB: cek status == available
+    DB->>DB: tolak jika status maintenance
     DB->>Bk: query overlap (car_id, tanggal+jam)
     Bk-->>DB: ada/tidak overlap
     opt driver dipilih
         DB->>Bk: query overlap driver_id
         Bk-->>DB: ada/tidak overlap
     end
-    DB->>Bk: Booking::create(status=pending, unpaid)
+    DB->>Bk: Booking::create(status=pending, unpaid, payment_window_started_at=now)
     Bk-->>DB: booking baru
     DB-->>BC: commit
     deactivate DB
@@ -132,27 +134,38 @@ sequenceDiagram
     actor A as Admin
     participant CBC as Customer\BookingController
     participant ABC as Admin\BookingController
-    participant S as Storage (public)
+    participant S as Storage (local/private)
     participant Bk as Booking Model
 
     C->>CBC: POST upload-payment (file)
     CBC->>CBC: validate(image, max 2MB)
     CBC->>Bk: findOrFail(id) milik user
+    CBC->>CBC: guard status=pending & payment_status=unpaid
+    CBC->>CBC: guard !isPaymentExpired()
     opt ada bukti lama
         CBC->>S: delete(payment_proof lama)
     end
-    CBC->>S: storeAs('payments', ...)
+    CBC->>S: store('payments')
     S-->>CBC: path
-    CBC->>Bk: update(payment_proof = path)
+    CBC->>Bk: update(payment_proof=path, payment_proof_uploaded_at=now)
     CBC-->>C: 'Menunggu verifikasi admin'
 
     A->>ABC: POST verify-payment (id)
     ABC->>Bk: findOrFail(id)
-    alt payment_proof kosong
-        ABC-->>A: error 'Belum ada bukti'
-    else ada bukti
+    alt payment_proof kosong / status bukan pending-unpaid / expired
+        ABC-->>A: error validasi state pembayaran
+    else valid
         ABC->>Bk: update(payment_status=paid, status=confirmed)
         ABC-->>A: 'Pembayaran diverifikasi & booking dikonfirmasi'
+    end
+
+    opt admin menolak bukti
+        A->>ABC: POST reject-payment (id)
+        ABC->>Bk: findOrFail(id)
+        ABC->>ABC: guard status=pending & payment_status=unpaid & ada proof
+        ABC->>S: delete(payment_proof)
+        ABC->>Bk: update(payment_proof=null, payment_proof_uploaded_at=null, payment_window_started_at=now, status=pending)
+        ABC-->>A: 'Bukti pembayaran ditolak'
     end
 ```
 
@@ -170,12 +183,17 @@ sequenceDiagram
     PC->>Bk: where user_id ->findOrFail(id)
     alt status != pending / sudah paid
         PC-->>C: redirect ke detail booking
+    else payment_proof_uploaded_at terisi
+        PC-->>C: redirect detail 'menunggu verifikasi admin'
     else isPaymentExpired()
         PC->>Bk: update(status=cancelled)
         PC-->>C: 'Batas waktu pembayaran habis, dibatalkan'
     else masih pending & valid
         PC->>MS: createSnapToken(booking)
-        MS->>MS: configure() + set order_id baru (unik)
+        MS->>MS: pakai ulang order_id/snap_token bila ada
+        opt belum ada token / forceNew
+            MS->>MS: set order_id baru (unik)
+        end
         MS->>MT: Snap::getSnapToken(params + expiry)
         MT-->>MS: snap_token
         MS->>Bk: update(order_id, snap_token, gross_amount)
@@ -216,22 +234,32 @@ sequenceDiagram
         NC-->>MT: 400 Invalid signature
     else valid
         NC->>MS: handleNotification(request->all())
-        MS->>Bk: where order_id ->first()
+        MS->>Bk: where order_id ->lockForUpdate()->first()
         alt booking tidak ditemukan
             MS-->>NC: success=false
             NC-->>MT: 404 Booking not found
+        else booking cancelled/completed
+            MS->>Bk: update(midtrans_response)
+            MS-->>NC: success=true ignored=true
+        else booking paid & status bukan refund
+            MS->>Bk: update(midtrans_response)
+            MS-->>NC: success=true ignored=true
         else ditemukan
             MS->>Bk: simpan midtrans_response (audit)
             MS->>MS: map transaction_status -> status internal
             MS->>Bk: update(payment_status, status, payment_type, dll)
+            opt status baru cancelled
+                MS->>Bk: releaseResources()
+            end
             MS-->>NC: success=true
             NC-->>MT: 200 OK
         end
     end
 ```
 
-> Mapping status Midtrans → internal: `settlement`/`capture(accept)` → `paid`+`confirmed`;
-> `pending` → tetap `pending`; `expire`/`cancel`/`refund` → `cancelled`; `deny` → tetap `pending`.
+> Mapping status Midtrans → internal: `settlement`/`capture(accept)` → `paid`+`confirmed`
+> hanya bila booking belum terminal. `pending`/`deny` tetap unpaid+pending bila booking masih pending.
+> `expire`/`cancel`/`refund` → `cancelled` + `releaseResources()`.
 
 ## 5. Driver Mulai Tugas & Upload Bukti Pengantaran
 
@@ -243,16 +271,21 @@ sequenceDiagram
     participant Bk as Booking Model
     participant Cr as Car Model
     participant Dr as Driver Model
-    participant S as Storage (public)
+    participant S as Storage (local/private)
 
     D->>MW: POST /driver/tasks/{id}/start
     MW->>TC: startTask(id)
     TC->>Bk: where driver_id=Auth::id, status=confirmed ->findOrFail
     Bk-->>TC: task
+    TC->>TC: guard pickupDateTime() <= now
+    alt belum jadwal pickup
+        TC-->>D: error 'Tugas belum memasuki jadwal penjemputan'
+    else sudah jadwal
     TC->>Bk: update(status=ongoing)
     TC->>Cr: car->update(status=rented)
     TC->>Dr: driver->update(status=on_duty)
     TC-->>D: 'Tugas dimulai'
+    end
 
     D->>TC: POST /driver/tasks/{id}/complete (foto)
     TC->>TC: validate(image, max 5MB)

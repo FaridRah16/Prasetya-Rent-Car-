@@ -34,6 +34,11 @@ class PaymentController extends Controller
                 ->with('success', 'Pembayaran sudah selesai!');
         }
 
+        if ($booking->payment_proof_uploaded_at !== null) {
+            return redirect()->route('customer.bookings.show', $booking->id)
+                ->with('warning', 'Bukti pembayaran manual sedang menunggu verifikasi admin.');
+        }
+
         // Lazy-expire: cek apakah batas waktu pembayaran sudah habis
         if ($booking->isPaymentExpired()) {
             $booking->update(['status' => 'cancelled']);
@@ -42,7 +47,28 @@ class PaymentController extends Controller
                 ->with('error', "Batas waktu pembayaran ({$minutes} menit) telah habis. Booking dibatalkan otomatis.");
         }
 
-        // Generate Snap token BARU setiap kali halaman payment dibuka.
+        // Jika booking sudah punya order_id (transaksi Midtrans pernah dibuat),
+        // sinkronkan status TERBARU dulu. Ini menangkap kasus "sudah dibayar di
+        // kunjungan sebelumnya" agar tidak membuka halaman bayar lagi untuk
+        // transaksi yang sebenarnya sudah settlement.
+        if ($booking->order_id) {
+            $this->syncStatusFromMidtrans($booking);
+            $booking->refresh();
+
+            if ($booking->payment_status === 'paid') {
+                return redirect()->route('customer.bookings.show', $booking->id)
+                    ->with('success', '✅ Pembayaran sudah terkonfirmasi!');
+            }
+
+            if ($booking->status === 'cancelled') {
+                return redirect()->route('customer.bookings.show', $booking->id)
+                    ->with('error', '❌ Pembayaran telah kadaluarsa/dibatalkan. Silakan buat booking baru.');
+            }
+        }
+
+        // Buat/pakai-ulang Snap token. order_id stabil selama masa hidup booking
+        // (lihat MidtransService::createSnapToken) sehingga Cek Status & webhook
+        // selalu menunjuk transaksi yang benar.
         try {
             $snapToken = MidtransService::createSnapToken($booking);
         } catch (\Exception $e) {
@@ -80,13 +106,19 @@ class PaymentController extends Controller
             return response()->json(['error' => 'Booking tidak dalam status menunggu pembayaran.'], 422);
         }
 
+        if ($booking->payment_proof_uploaded_at !== null) {
+            return response()->json(['error' => 'Bukti pembayaran manual sedang menunggu verifikasi admin.'], 422);
+        }
+
         if ($booking->isPaymentExpired()) {
             $booking->update(['status' => 'cancelled']);
             return response()->json(['error' => 'Batas waktu pembayaran telah habis.'], 410);
         }
 
         try {
-            $snapToken = MidtransService::createSnapToken($booking);
+            // Paksa token BARU — endpoint ini memang untuk kasus token lama
+            // kedaluwarsa, jadi order_id boleh berganti di sini.
+            $snapToken = MidtransService::createSnapToken($booking, forceNew: true);
             return response()->json([
                 'snap_token' => $snapToken,
                 'order_id'   => $booking->order_id,

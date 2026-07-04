@@ -2,16 +2,25 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 
-#[Fillable(['name', 'brand', 'type', 'year', 'color', 'plate_number', 'price_per_day', 'status', 'image', 'gallery', 'seats', 'transmission', 'fuel', 'description'])]
 class Car extends Model
 {
     use HasFactory;
+
+    /**
+     * The attributes that are mass assignable.
+     *
+     * @var list<string>
+     */
+    protected $fillable = [
+        'name', 'brand', 'type', 'year', 'color', 'plate_number',
+        'price_per_day', 'status', 'image', 'gallery', 'seats',
+        'transmission', 'fuel', 'description',
+    ];
 
     protected $casts = [
         'gallery' => 'array',

@@ -257,7 +257,7 @@
                 </div>
                 <div class="card-body">
                     <div class="mb-3">
-                        <img src="{{ route('secure.payment', $booking->id) }}"
+                        <img src="{{ route('secure.payment', $booking->id, false) }}"
                              alt="Payment Proof"
                              class="payment-proof-img img-fluid">
                     </div>
@@ -306,7 +306,7 @@
                         <i class="bi bi-info-circle"></i> Driver telah mengirim bukti pengantaran. Silakan periksa dan selesaikan pemesanan jika sudah sesuai.
                     </div>
                     <div class="mb-3">
-                        <img src="{{ route('secure.delivery', $booking->id) }}"
+                        <img src="{{ route('secure.delivery', $booking->id, false) }}"
                              alt="Bukti Pengantaran"
                              class="payment-proof-img img-fluid">
                     </div>

@@ -103,10 +103,14 @@
             display: flex;
             align-items: center;
             gap: 8px;
+            line-height: 1;
         }
         
         .navbar-custom .navbar-brand i {
             color: #ffffff !important;
+            display: flex;
+            align-items: center;
+            line-height: 1;
         }
         
         .navbar-custom .nav-link {

@@ -19,6 +19,8 @@ class Booking extends Model
         'user_id',
         'car_id',
         'driver_id',
+        'driver_type',
+        'driver_fee',
         'start_date',
         'pickup_time',
         'end_date',
@@ -34,7 +36,18 @@ class Booking extends Model
         'status',
         'payment_status',
         'payment_proof',
+        'payment_proof_uploaded_at',
+        'payment_window_started_at',
         'delivery_proof',
+        'order_id',
+        'snap_token',
+        'payment_type',
+        'payment_channel',
+        'transaction_status',
+        'transaction_time',
+        'settlement_time',
+        'gross_amount',
+        'midtrans_response',
         'notes',
     ];
 
@@ -47,6 +60,13 @@ class Booking extends Model
             'start_date' => 'date',
             'end_date' => 'date',
             'total_price' => 'decimal:2',
+            'driver_fee' => 'decimal:2',
+            'payment_proof_uploaded_at' => 'datetime',
+            'payment_window_started_at' => 'datetime',
+            'transaction_time' => 'datetime',
+            'settlement_time' => 'datetime',
+            'gross_amount' => 'decimal:2',
+            'midtrans_response' => 'array',
         ];
     }
 
@@ -75,19 +95,55 @@ class Booking extends Model
     }
 
     /**
-     * Scope booking yang masih "menahan" sebuah slot (mobil/driver):
-     * 'confirmed' & 'ongoing', plus 'pending' yang belum kedaluwarsa (TTL).
-     * Pending yang sudah lewat batas waktu tidak lagi memblokir tanggal.
+     * Release car/driver when this booking leaves active usage.
+     *
+     * Confirmed future bookings do not hold resource status. Only another ongoing
+     * booking should keep the car rented or driver on duty.
+     */
+    public function releaseResources(): void
+    {
+        $carStillInUse = self::where('car_id', $this->car_id)
+            ->whereKeyNot($this->getKey())
+            ->where('status', 'ongoing')
+            ->exists();
+
+        if (! $carStillInUse) {
+            $this->car?->update(['status' => 'available']);
+        }
+
+        if (! $this->driver_id) {
+            return;
+        }
+
+        $driverStillOnDuty = self::where('driver_id', $this->driver_id)
+            ->whereKeyNot($this->getKey())
+            ->where('status', 'ongoing')
+            ->exists();
+
+        if (! $driverStillOnDuty) {
+            Driver::where('user_id', $this->driver_id)
+                ->update(['status' => 'available']);
+        }
+    }
+
+    /**
+     * Scope booking yang masih menahan slot:
+     * confirmed/ongoing, plus pending yang masih dalam window pembayaran
+     * atau sudah upload bukti bayar dan sedang menunggu review admin.
      */
     public function scopeBlockingSlot($query)
     {
-        $ttlHours = (int) config('business.pending_ttl_hours', 24);
+        $windowMinutes = (int) config('business.payment_window_minutes', 30);
+        $cutoff = now()->subMinutes($windowMinutes)->toDateTimeString();
 
-        return $query->where(function ($q) use ($ttlHours) {
+        return $query->where(function ($q) use ($cutoff) {
             $q->whereIn('status', ['confirmed', 'ongoing'])
-              ->orWhere(function ($q2) use ($ttlHours) {
+              ->orWhere(function ($q2) use ($cutoff) {
                   $q2->where('status', 'pending')
-                     ->where('created_at', '>=', now()->subHours($ttlHours));
+                     ->where(function ($q3) use ($cutoff) {
+                         $q3->whereNotNull('payment_proof_uploaded_at')
+                            ->orWhereRaw('COALESCE(payment_window_started_at, created_at) >= ?', [$cutoff]);
+                     });
               });
         });
     }
@@ -177,13 +233,22 @@ class Booking extends Model
      */
     public function getPaymentProofUrlAttribute(): ?string
     {
-        return $this->payment_proof ? asset('storage/' . $this->payment_proof) : null;
+        return $this->payment_proof ? route('secure.payment', $this->id) : null;
+    }
+
+    public function pickupDateTime(): \Carbon\Carbon
+    {
+        $date = $this->start_date instanceof \Carbon\Carbon
+            ? $this->start_date->format('Y-m-d')
+            : (string) $this->start_date;
+
+        return \Carbon\Carbon::parse($date . ' ' . ($this->pickup_time ?? '00:00:00'));
     }
 
     /**
      * Batas waktu pembayaran: dibuat + jendela waktu (menit) dari config.
      * Mengembalikan null jika booking tidak lagi menunggu pembayaran
-     * (status bukan 'pending' atau sudah dibayar).
+     * (status bukan 'pending', sudah dibayar, atau bukti bayar sedang direview).
      */
     public function paymentDeadline(): ?\Carbon\Carbon
     {
@@ -191,9 +256,14 @@ class Booking extends Model
             return null;
         }
 
-        $minutes = (int) config('business.payment_window_minutes', 30);
+        if ($this->payment_proof_uploaded_at !== null) {
+            return null;
+        }
 
-        return $this->created_at->copy()->addMinutes($minutes);
+        $minutes = (int) config('business.payment_window_minutes', 30);
+        $windowStartedAt = $this->payment_window_started_at ?? $this->created_at;
+
+        return $windowStartedAt->copy()->addMinutes($minutes);
     }
 
     /**

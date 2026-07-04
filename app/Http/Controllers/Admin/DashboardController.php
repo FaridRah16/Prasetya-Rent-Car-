@@ -28,6 +28,21 @@ class DashboardController extends Controller
         $totalUsers = User::count();
         $totalCustomers = User::where('role', 'customer')->count();
 
+        // ===== PENGINGAT ADMIN =====
+        // User yang menunggu verifikasi (sudah kirim data, perlu tindakan admin)
+        $pendingVerifications = User::where('verification_status', 'pending')->count();
+        $pendingVerificationUsers = User::where('verification_status', 'pending')
+            ->orderBy('created_at', 'desc')
+            ->take(5)
+            ->get();
+
+        // Mobil yang sedang di-booking (booking aktif: pending/confirmed/ongoing)
+        $activeBookings = Booking::with(['user', 'car'])
+            ->whereIn('status', ['pending', 'confirmed', 'ongoing'])
+            ->orderBy('start_date', 'asc')
+            ->get();
+        $activeBookingsCount = $activeBookings->count();
+
         // Revenue this month — booking dibatalkan dikecualikan (uang di-refund).
         $monthRevenue = Booking::whereMonth('created_at', date('m'))
             ->whereYear('created_at', date('Y'))
@@ -51,7 +66,11 @@ class DashboardController extends Controller
             'totalUsers',
             'totalCustomers',
             'monthRevenue',
-            'recentBookings'
+            'recentBookings',
+            'pendingVerifications',
+            'pendingVerificationUsers',
+            'activeBookings',
+            'activeBookingsCount'
         ));
     }
 }

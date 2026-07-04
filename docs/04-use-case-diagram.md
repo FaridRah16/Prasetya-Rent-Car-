@@ -94,26 +94,32 @@ flowchart TD
     UC6a["Cek Ketersediaan Mobil"]
     UC6b["Hitung Total Harga & Hari"]
     UC6c["Pilih Lokasi via Peta"]
+    UC6d["Validasi Jadwal Pickup"]
     UC8["Bayar Online (Midtrans Snap)"]
     UC8a["Generate Snap Token"]
     UC8d["Sinkronisasi Status ke Midtrans API"]
     UC25["Webhook Notifikasi"]
     UC25a["Verifikasi Signature Key"]
     UC15["Verifikasi Pembayaran Manual"]
+    UC15b["Tahan Auto-Cancel Saat Review"]
     UC15a["Konfirmasi Booking Otomatis"]
     UC19["Mulai Tugas"]
+    UC19b["Validasi Waktu Pickup"]
     UC19a["Set Mobil = rented & Driver = on_duty"]
 
     UC22 -. include .-> UC23
     UC6 -. "«precondition» akun terverifikasi" .-> UC22
     UC6 -. include .-> UC6a
     UC6 -. include .-> UC6b
+    UC6 -. include .-> UC6d
     UC6 -. extend .-> UC6c
     UC8 -. include .-> UC8a
     UC8 -. extend .-> UC8d
     UC25 -. include .-> UC25a
     UC25 -. include .-> UC15a
+    UC15 -. include .-> UC15b
     UC15 -. include .-> UC15a
+    UC19 -. include .-> UC19b
     UC19 -. include .-> UC19a
 ```
 
@@ -124,6 +130,12 @@ flowchart TD
 > **Dua jalur pembayaran:** **Bayar Online (UC8)** lewat Midtrans Snap (utama) atau
 > **Upload Bukti Transfer Manual (UC8b)** lalu diverifikasi admin (UC15). Pembayaran
 > online dikonfirmasi via **Webhook (UC25)** atau **Cek Status manual (UC8c)**.
+
+> Upload bukti manual mengisi `payment_proof_uploaded_at`, sehingga auto-cancel berhenti
+> selama bukti menunggu review admin. Jika admin menolak bukti, payment window dimulai ulang.
+
+> **Guard jadwal:** customer tidak boleh membuat booking dengan pickup datetime di masa lalu.
+> Driver/admin tidak boleh memulai booking sebelum waktu pickup.
 
 ## Rincian Use Case per Aktor
 

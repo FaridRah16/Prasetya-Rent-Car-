@@ -81,33 +81,21 @@ class BookingController extends Controller
             return back()->with('error', "Transisi status dari '{$oldStatus}' ke '{$request->status}' tidak diperbolehkan.");
         }
 
+        if (in_array($request->status, ['confirmed', 'ongoing'], true)
+            && $booking->payment_status !== 'paid') {
+            return back()->with('error', 'Booking belum dibayar, tidak dapat dikonfirmasi atau dimulai.');
+        }
+
+        if ($request->status === 'ongoing' && $booking->pickupDateTime()->gt(now())) {
+            return back()->with('error', 'Booking belum memasuki jadwal penjemputan, tidak dapat dimulai.');
+        }
+
         DB::transaction(function () use ($booking, $request, $oldStatus) {
             $booking->update(['status' => $request->status]);
 
             // Update status mobil & driver mengikuti status booking
             if ($request->status === 'completed' || $request->status === 'cancelled') {
-                // Bebaskan mobil HANYA jika tidak ada booking lain yang masih
-                // benar-benar memakainya (status 'ongoing'). Booking masa depan
-                // (confirmed) tidak boleh menahan mobil sebagai 'rented'.
-                $carStillInUse = Booking::where('car_id', $booking->car_id)
-                    ->where('id', '!=', $booking->id)
-                    ->where('status', 'ongoing')
-                    ->exists();
-                if (! $carStillInUse) {
-                    $booking->car->update(['status' => 'available']);
-                }
-
-                // Bebaskan driver HANYA jika tidak sedang bertugas di booking lain.
-                if ($booking->driver_id) {
-                    $driverStillOnDuty = Booking::where('driver_id', $booking->driver_id)
-                        ->where('id', '!=', $booking->id)
-                        ->where('status', 'ongoing')
-                        ->exists();
-                    if (! $driverStillOnDuty) {
-                        Driver::where('user_id', $booking->driver_id)
-                            ->update(['status' => 'available']);
-                    }
-                }
+                $booking->releaseResources();
             } elseif ($request->status === 'ongoing' && $oldStatus !== 'ongoing') {
                 $booking->car->update(['status' => 'rented']);
 
@@ -181,6 +169,16 @@ class BookingController extends Controller
             return back()->with('error', 'Belum ada bukti pembayaran yang diupload');
         }
 
+        if ($booking->status !== 'pending' || $booking->payment_status !== 'unpaid') {
+            return back()->with('error', 'Booking ini tidak sedang menunggu verifikasi pembayaran.');
+        }
+
+        if ($booking->isPaymentExpired()) {
+            $booking->update(['status' => 'cancelled']);
+
+            return back()->with('error', 'Batas waktu pembayaran telah habis. Booking dibatalkan otomatis.');
+        }
+
         $booking->update([
             'payment_status' => 'paid',
             'status' => 'confirmed', // Auto confirm when payment is verified
@@ -200,6 +198,14 @@ class BookingController extends Controller
     {
         $booking = Booking::findOrFail($id);
 
+        if ($booking->status !== 'pending' || $booking->payment_status !== 'unpaid') {
+            return back()->with('error', 'Booking ini tidak sedang menunggu verifikasi pembayaran.');
+        }
+
+        if (! $booking->payment_proof) {
+            return back()->with('error', 'Belum ada bukti pembayaran yang dapat ditolak.');
+        }
+
         // Hapus berkas bukti bayar (PII) dari disk privat 'local'; cek 'public' untuk berkas legacy.
         if ($booking->payment_proof) {
             Storage::disk('local')->delete($booking->payment_proof);
@@ -208,7 +214,10 @@ class BookingController extends Controller
 
         $booking->update([
             'payment_proof' => null,
+            'payment_proof_uploaded_at' => null,
+            'payment_window_started_at' => now(),
             'payment_status' => 'unpaid',
+            'status' => 'pending',
         ]);
 
         return back()->with('success', 'Bukti pembayaran ditolak. Customer harus upload ulang');

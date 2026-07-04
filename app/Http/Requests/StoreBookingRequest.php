@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests;
 
+use Carbon\Carbon;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Validator;
 
 class StoreBookingRequest extends FormRequest
 {
@@ -29,8 +31,24 @@ class StoreBookingRequest extends FormRequest
             'dropoff_lat' => 'nullable|numeric',
             'dropoff_lng' => 'nullable|numeric',
             'driver_id' => 'nullable|exists:drivers,user_id',
+            'driver_type' => 'nullable|required_with:driver_id|in:dalam_kota,luar_kota',
             'notes' => 'nullable|string',
         ];
+    }
+
+    public function withValidator(Validator $validator): void
+    {
+        $validator->after(function (Validator $validator) {
+            if ($validator->errors()->has('start_date') || $validator->errors()->has('pickup_time')) {
+                return;
+            }
+
+            $pickupDateTime = Carbon::parse($this->input('start_date') . ' ' . $this->input('pickup_time'));
+
+            if ($pickupDateTime->lt(now())) {
+                $validator->errors()->add('pickup_time', 'Waktu penjemputan tidak boleh di masa lalu');
+            }
+        });
     }
 
     /**
@@ -52,6 +70,8 @@ class StoreBookingRequest extends FormRequest
             'pickup_location.required' => 'Lokasi penjemputan harus diisi',
             'dropoff_location.required' => 'Lokasi pengantaran harus diisi',
             'driver_id.exists' => 'Driver tidak ditemukan',
+            'driver_type.required_with' => 'Pilih jenis tarif driver (Dalam Kota / Luar Kota)',
+            'driver_type.in' => 'Jenis tarif driver tidak valid',
         ];
     }
 }

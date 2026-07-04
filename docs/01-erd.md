@@ -72,6 +72,8 @@ erDiagram
         bigint user_id FK "-> users.id, restrict"
         bigint car_id FK "-> cars.id, restrict"
         bigint driver_id FK "-> users.id, nullable, set null"
+        string driver_type "nullable — dalam_kota|luar_kota"
+        decimal driver_fee "10,2 default 0"
         date start_date
         time pickup_time "nullable"
         date end_date
@@ -87,6 +89,8 @@ erDiagram
         enum status "pending|confirmed|ongoing|completed|cancelled"
         enum payment_status "unpaid|paid — default unpaid"
         string payment_proof "nullable — bukti transfer manual"
+        timestamp payment_proof_uploaded_at "nullable — bukti manual masuk review"
+        timestamp payment_window_started_at "nullable — awal countdown bayar"
         string delivery_proof "nullable — bukti pengantaran driver"
         string payment_type "nullable — bank_transfer|gopay|qris|dll"
         string payment_channel "nullable — bca|bni|gopay|dll"
@@ -120,8 +124,17 @@ erDiagram
 Kolom `order_id … midtrans_response` ditambahkan lewat migration
 `2026_06_23_000000_add_midtrans_fields_to_bookings_table` untuk integrasi **Midtrans Snap**:
 
-- `order_id` — unik, format `BOOKING-{id}-{timestamp}-{random}`, dibuat ulang tiap kali
-  Snap token diminta (Midtrans tidak mengizinkan order_id ganda).
+- `order_id` — unik, format `BOOKING-{id}-{timestamp}-{random}`, stabil selama alur bayar
+  normal. Order baru dibuat hanya saat regenerate token dengan `forceNew`.
 - `snap_token` — token untuk membuka halaman pembayaran Snap.
 - `transaction_status` — status mentah dari Midtrans (`settlement`, `pending`, `expire`, dll).
 - `midtrans_response` — JSON respons callback/notifikasi mentah untuk audit trail.
+
+## Catatan Kolom Payment Review & Driver Fee
+
+- `driver_type` / `driver_fee` — tarif driver tambahan per hari (`dalam_kota` / `luar_kota`),
+  disimpan permanen pada booking agar tidak berubah saat config tarif berubah.
+- `payment_proof_uploaded_at` — penanda bukti transfer manual sudah masuk review admin.
+  Selama terisi, auto-expire tidak membatalkan booking.
+- `payment_window_started_at` — awal countdown pembayaran. Saat admin menolak bukti bayar,
+  field ini di-reset ke `now()` supaya customer mendapat jendela pembayaran baru.
