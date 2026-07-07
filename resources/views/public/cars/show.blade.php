@@ -492,7 +492,7 @@
                     </div>
                     <div class="spec-text-details-show">
                         <span class="spec-label">Bagasi</span>
-                        <span class="spec-value">{{ $car->seats > 5 ? '2' : '1' }}</span>
+                        <span class="spec-value">{{ $car->luggage_capacity_label }}</span>
                     </div>
                 </div>
                 <!-- TRANSMISI -->
@@ -515,14 +515,14 @@
                         <span class="spec-value">{{ strtoupper($car->fuel ?? (str_contains(strtolower($car->name), 'innova') ? 'DIESEL' : 'BENSIN')) }}</span>
                     </div>
                 </div>
-                <!-- ASURANSI KENDARAAN -->
+                <!-- KAPASITAS BENSIN -->
                 <div class="spec-item-show">
                     <div class="spec-icon-box-show">
-                        <i class="bi bi-shield-fill-check"></i>
+                        <i class="bi bi-fuel-pump-fill"></i>
                     </div>
                     <div class="spec-text-details-show">
-                        <span class="spec-label">Asuransi</span>
-                        <span class="spec-value">YES</span>
+                        <span class="spec-label">Kapasitas Bensin</span>
+                        <span class="spec-value">{{ $car->fuel_capacity_label }}</span>
                     </div>
                 </div>
                 <!-- PENGEMUDI -->

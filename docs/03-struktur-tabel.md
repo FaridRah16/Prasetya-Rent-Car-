@@ -39,8 +39,10 @@ nilai default, dan constraint diambil 100% sesuai definisi `Schema::create` /
 | image | varchar(255) | YA | NULL | Foto utama |
 | gallery | text | YA | NULL | JSON array (cast `array`) |
 | seats | int | TIDAK | — | Jumlah kursi |
+| luggage_capacity | smallint UNSIGNED | YA | NULL | Kapasitas bagasi |
 | transmission | enum | YA | NULL | `Manual` \| `Automatic` \| `CVT` |
 | fuel | enum | YA | NULL | `Bensin` \| `Diesel` \| `Hybrid` \| `Listrik` |
+| fuel_capacity | smallint UNSIGNED | YA | NULL | Kapasitas bensin dalam liter |
 | description | text | YA | NULL | Deskripsi |
 | created_at / updated_at | timestamp | YA | NULL | — |
 

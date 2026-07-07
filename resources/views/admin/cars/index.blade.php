@@ -274,7 +274,7 @@
                                     </div>
                                     <div class="spec-text-details-admin">
                                         <span class="spec-label">Bagasi</span>
-                                        <span class="spec-value">{{ $car->seats > 5 ? '2' : '1' }}</span>
+                                        <span class="spec-value">{{ $car->luggage_capacity_label }}</span>
                                     </div>
                                 </div>
                                 <!-- Plat Nomor -->

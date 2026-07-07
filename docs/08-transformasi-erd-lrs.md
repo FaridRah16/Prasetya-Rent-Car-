@@ -39,6 +39,7 @@ dengan jumlah entitas (**4 record**).
 | Atribut | Entitas | Penanganan |
 |---------|---------|-----------|
 | `gallery` | Car | Atribut multivalue (daftar foto) disimpan sebagai **JSON array** pada satu kolom `gallery` (cast `array`), bukan tabel terpisah. |
+| `luggage_capacity`, `fuel_capacity` | Car | Kapasitas bagasi dan bensin menjadi atribut langsung pada record mobil karena diinput admin per unit kendaraan. |
 | `sim_photo`, `avatar`, `payment_proof`, `delivery_proof` | User / Booking | Hanya menyimpan **path** berkas; file fisik berada di storage (disajikan ber-otorisasi via `SecureFileController`). |
 | Koordinat `pickup_lat/lng`, `dropoff_lat/lng` | Booking | Tetap sebagai atribut `decimal(10,7)` pada record bookings. |
 | `midtrans_response` | Booking | Respons mentah Midtrans disimpan sebagai **JSON** pada satu kolom (audit trail), bukan tabel terpisah. |

@@ -70,29 +70,29 @@
 @endif
 
 <div class="row">
-    <div class="col-xl-3 col-md-6">
-        <div class="stat-card bg-blue position-relative">
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="stat-card bg-blue position-relative h-100">
             <h3>{{ $totalCars }}</h3>
             <p>Total Mobil ({{ $availableCars }} tersedia)</p>
             <i class="bi bi-car-front"></i>
         </div>
     </div>
-    <div class="col-xl-3 col-md-6">
-        <div class="stat-card bg-green position-relative">
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="stat-card bg-green position-relative h-100">
             <h3>{{ $todayBookings }}</h3>
             <p>Booking Hari Ini ({{ $pendingBookings }} pending)</p>
             <i class="bi bi-calendar-check"></i>
         </div>
     </div>
-    <div class="col-xl-3 col-md-6">
-        <div class="stat-card bg-orange position-relative">
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="stat-card bg-orange position-relative h-100">
             <h3>{{ $totalUsers }}</h3>
             <p>Total User ({{ $totalCustomers }} customer)</p>
             <i class="bi bi-people"></i>
         </div>
     </div>
-    <div class="col-xl-3 col-md-6">
-        <div class="stat-card bg-red position-relative">
+    <div class="col-xl-3 col-md-6 mb-4">
+        <div class="stat-card bg-red position-relative h-100">
             <h3>Rp {{ number_format($monthRevenue / 1000, 0) }}k</h3>
             <p>Revenue Bulan Ini</p>
             <i class="bi bi-cash"></i>

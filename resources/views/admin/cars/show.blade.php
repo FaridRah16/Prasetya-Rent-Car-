@@ -158,7 +158,7 @@
                         </div>
                         <div class="spec-text-details-admin-show">
                             <span class="spec-label">Bagasi</span>
-                            <span class="spec-value">{{ $car->seats > 5 ? '2' : '1' }}</span>
+                            <span class="spec-value">{{ $car->luggage_capacity_label }}</span>
                         </div>
                     </div>
                     <!-- TRANSMISI -->
@@ -168,7 +168,7 @@
                         </div>
                         <div class="spec-text-details-admin-show">
                             <span class="spec-label">Transmisi</span>
-                            <span class="spec-value">{{ in_array(strtolower($car->type), ['suv', 'mpv']) ? 'AUTOMATIC' : 'MANUAL/AUTO' }}</span>
+                            <span class="spec-value">{{ strtoupper($car->transmission ?? '-') }}</span>
                         </div>
                     </div>
                     <!-- BAHAN BAKAR -->
@@ -178,17 +178,17 @@
                         </div>
                         <div class="spec-text-details-admin-show">
                             <span class="spec-label">Bahan Bakar</span>
-                            <span class="spec-value">{{ str_contains(strtolower($car->name), 'innova') ? 'DIESEL' : 'BENSIN' }}</span>
+                            <span class="spec-value">{{ strtoupper($car->fuel ?? '-') }}</span>
                         </div>
                     </div>
-                    <!-- ASURANSI KENDARAAN -->
+                    <!-- KAPASITAS BENSIN -->
                     <div class="spec-item-admin-show">
                         <div class="spec-icon-box-admin-show">
-                            <i class="bi bi-shield-fill-check"></i>
+                            <i class="bi bi-fuel-pump-fill"></i>
                         </div>
                         <div class="spec-text-details-admin-show">
-                            <span class="spec-label">Asuransi</span>
-                            <span class="spec-value">YES</span>
+                            <span class="spec-label">Kapasitas Bensin</span>
+                            <span class="spec-value">{{ $car->fuel_capacity_label }}</span>
                         </div>
                     </div>
                     <!-- PENGEMUDI -->

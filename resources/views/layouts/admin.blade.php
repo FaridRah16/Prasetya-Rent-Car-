@@ -116,7 +116,6 @@
             border-radius: 16px;
             padding: 1.8rem;
             color: white;
-            margin-bottom: 1.5rem;
             position: relative;
             overflow: hidden;
             border: none;

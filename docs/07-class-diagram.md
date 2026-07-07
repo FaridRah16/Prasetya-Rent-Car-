@@ -44,8 +44,10 @@ classDiagram
         +string image
         +array gallery
         +int seats
+        +int luggage_capacity
         +string transmission
         +string fuel
+        +int fuel_capacity
         +string description
         +bookings() HasMany
         +activeBooking() HasOne

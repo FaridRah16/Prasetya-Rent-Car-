@@ -19,12 +19,24 @@ class Car extends Model
     protected $fillable = [
         'name', 'brand', 'type', 'year', 'color', 'plate_number',
         'price_per_day', 'status', 'image', 'gallery', 'seats',
-        'transmission', 'fuel', 'description',
+        'luggage_capacity', 'transmission', 'fuel', 'fuel_capacity', 'description',
     ];
 
     protected $casts = [
         'gallery' => 'array',
+        'luggage_capacity' => 'integer',
+        'fuel_capacity' => 'integer',
     ];
+
+    public function getLuggageCapacityLabelAttribute(): string
+    {
+        return $this->luggage_capacity !== null ? (string) $this->luggage_capacity : '-';
+    }
+
+    public function getFuelCapacityLabelAttribute(): string
+    {
+        return $this->fuel_capacity !== null ? $this->fuel_capacity . ' L' : '-';
+    }
 
     /**
      * Get the bookings for the car.

@@ -98,6 +98,10 @@ class DatabaseSeeder extends Seeder
             'price_per_day' => 350000,
             'status' => 'available',
             'seats' => 7,
+            'luggage_capacity' => 2,
+            'transmission' => 'Manual',
+            'fuel' => 'Bensin',
+            'fuel_capacity' => 45,
             'description' => 'Mobil keluarga yang nyaman dan irit bahan bakar. Cocok untuk perjalanan keluarga atau rombongan.',
         ]);
 
@@ -111,6 +115,10 @@ class DatabaseSeeder extends Seeder
             'price_per_day' => 300000,
             'status' => 'available',
             'seats' => 5,
+            'luggage_capacity' => 1,
+            'transmission' => 'Automatic',
+            'fuel' => 'Bensin',
+            'fuel_capacity' => 40,
             'description' => 'Mobil city car yang lincah dan ekonomis. Sempurna untuk perjalanan dalam kota.',
         ]);
 
@@ -124,6 +132,10 @@ class DatabaseSeeder extends Seeder
             'price_per_day' => 400000,
             'status' => 'available',
             'seats' => 7,
+            'luggage_capacity' => 2,
+            'transmission' => 'Automatic',
+            'fuel' => 'Bensin',
+            'fuel_capacity' => 45,
             'description' => 'MPV modern dengan desain sporty dan ruang kabin yang luas.',
         ]);
 
@@ -137,6 +149,10 @@ class DatabaseSeeder extends Seeder
             'price_per_day' => 450000,
             'status' => 'available',
             'seats' => 8,
+            'luggage_capacity' => 3,
+            'transmission' => 'Automatic',
+            'fuel' => 'Diesel',
+            'fuel_capacity' => 55,
             'description' => 'Mobil keluarga premium dengan kenyamanan maksimal untuk perjalanan jauh.',
         ]);
 
@@ -150,6 +166,10 @@ class DatabaseSeeder extends Seeder
             'price_per_day' => 380000,
             'status' => 'available',
             'seats' => 7,
+            'luggage_capacity' => 2,
+            'transmission' => 'Manual',
+            'fuel' => 'Bensin',
+            'fuel_capacity' => 45,
             'description' => 'SUV tangguh untuk berbagai medan. Ideal untuk perjalanan adventure.',
         ]);
     }

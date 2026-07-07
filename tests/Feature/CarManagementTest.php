@@ -30,8 +30,10 @@ class CarManagementTest extends TestCase
                 'plate_number' => 'B 1234 XYZ',
                 'price_per_day' => 350000,
                 'seats' => 7,
+                'luggage_capacity' => 2,
                 'transmission' => 'Automatic',
                 'fuel' => 'Bensin',
+                'fuel_capacity' => 45,
                 'status' => 'available',
             ])
             ->assertRedirect(route('admin.cars.index'));
@@ -40,6 +42,8 @@ class CarManagementTest extends TestCase
             'plate_number' => 'B 1234 XYZ',
             'transmission' => 'Automatic',
             'fuel' => 'Bensin',
+            'luggage_capacity' => 2,
+            'fuel_capacity' => 45,
         ]);
     }
 
@@ -47,6 +51,6 @@ class CarManagementTest extends TestCase
     {
         $this->actingAs($this->admin())
             ->post(route('admin.cars.store'), [])
-            ->assertSessionHasErrors(['name', 'brand', 'transmission', 'fuel']);
+            ->assertSessionHasErrors(['name', 'brand', 'luggage_capacity', 'transmission', 'fuel', 'fuel_capacity']);
     }
 }

@@ -108,6 +108,20 @@
                         </div>
 
                         <div class="col-md-6">
+                            <label class="form-label">Kapasitas Bagasi <span class="text-danger">*</span></label>
+                            <input type="number"
+                                   class="form-control @error('luggage_capacity') is-invalid @enderror"
+                                   name="luggage_capacity"
+                                   value="{{ old('luggage_capacity', $car->luggage_capacity) }}"
+                                   min="0"
+                                   max="99"
+                                   required>
+                            @error('luggage_capacity')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                        </div>
+
+                        <div class="col-md-6">
                             <label class="form-label">Transmisi <span class="text-danger">*</span></label>
                             <select class="form-select @error('transmission') is-invalid @enderror" name="transmission" required>
                                 <option value="">Pilih Transmisi</option>
@@ -129,6 +143,20 @@
                                 @endforeach
                             </select>
                             @error('fuel')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label">Kapasitas Bensin (Liter) <span class="text-danger">*</span></label>
+                            <input type="number"
+                                   class="form-control @error('fuel_capacity') is-invalid @enderror"
+                                   name="fuel_capacity"
+                                   value="{{ old('fuel_capacity', $car->fuel_capacity) }}"
+                                   min="0"
+                                   max="300"
+                                   required>
+                            @error('fuel_capacity')
                                 <div class="invalid-feedback">{{ $message }}</div>
                             @enderror
                         </div>

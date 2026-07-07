@@ -53,7 +53,8 @@ class CarController extends Controller
         // Allow-list eksplisit (bukan except()) untuk mencegah mass-assignment.
         $data = $request->only([
             'name', 'brand', 'type', 'year', 'color', 'plate_number',
-            'price_per_day', 'seats', 'transmission', 'fuel', 'status', 'description',
+            'price_per_day', 'seats', 'luggage_capacity', 'transmission', 'fuel',
+            'fuel_capacity', 'status', 'description',
         ]);
 
         // Handle image upload
@@ -106,7 +107,8 @@ class CarController extends Controller
         // Allow-list eksplisit (bukan except()) untuk mencegah mass-assignment.
         $data = $request->only([
             'name', 'brand', 'type', 'year', 'color', 'plate_number',
-            'price_per_day', 'seats', 'transmission', 'fuel', 'status', 'description',
+            'price_per_day', 'seats', 'luggage_capacity', 'transmission', 'fuel',
+            'fuel_capacity', 'status', 'description',
         ]);
 
         // Handle image upload

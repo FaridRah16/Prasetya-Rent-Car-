@@ -46,8 +46,10 @@ erDiagram
         varchar image
         text gallery
         int seats
+        int luggage_capacity
         enum transmission
         enum fuel
+        int fuel_capacity
         text description
         timestamp created_at
         timestamp updated_at

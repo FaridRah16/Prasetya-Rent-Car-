@@ -49,8 +49,10 @@ erDiagram
         string image "nullable"
         text gallery "nullable, cast array"
         int seats
+        int luggage_capacity "nullable — kapasitas bagasi"
         enum transmission "Manual|Automatic|CVT — nullable"
         enum fuel "Bensin|Diesel|Hybrid|Listrik — nullable"
+        int fuel_capacity "nullable — kapasitas bensin liter"
         text description "nullable"
         timestamp created_at
         timestamp updated_at

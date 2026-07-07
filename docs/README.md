@@ -53,7 +53,8 @@ admin memverifikasi/menolak. Jika ditolak, countdown dimulai ulang dari
 ## Ringkasan Entitas
 
 - **User** — akun pengguna (admin / customer / driver) sekaligus data verifikasi akun
-- **Car** — data mobil yang disewakan (termasuk transmisi & bahan bakar)
+- **Car** — data mobil yang disewakan (termasuk transmisi, bahan bakar,
+  kapasitas bensin, dan kapasitas bagasi)
 - **Driver** — profil driver (terhubung 1:1 ke User berperan driver)
 - **Booking** — transaksi penyewaan mobil, termasuk data pembayaran Midtrans, biaya driver,
   dan state review pembayaran manual

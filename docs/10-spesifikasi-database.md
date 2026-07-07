@@ -68,11 +68,13 @@ panjang, null, dan keterangan.
 | 10 | image | varchar | 255 | Ya | NULL | | Foto utama |
 | 11 | gallery | text | — | Ya | NULL | | JSON array path foto (cast array) |
 | 12 | seats | int | — | Tidak | — | | Jumlah kursi |
-| 13 | transmission | enum | Manual/Automatic/CVT | Ya | NULL | | Jenis transmisi |
-| 14 | fuel | enum | Bensin/Diesel/Hybrid/Listrik | Ya | NULL | | Bahan bakar |
-| 15 | description | text | — | Ya | NULL | | Deskripsi |
-| 16 | created_at | timestamp | — | Ya | NULL | | Waktu dibuat |
-| 17 | updated_at | timestamp | — | Ya | NULL | | Waktu diperbarui |
+| 13 | luggage_capacity | smallint unsigned | — | Ya | NULL | | Kapasitas bagasi |
+| 14 | transmission | enum | Manual/Automatic/CVT | Ya | NULL | | Jenis transmisi |
+| 15 | fuel | enum | Bensin/Diesel/Hybrid/Listrik | Ya | NULL | | Bahan bakar |
+| 16 | fuel_capacity | smallint unsigned | — | Ya | NULL | | Kapasitas bensin dalam liter |
+| 17 | description | text | — | Ya | NULL | | Deskripsi |
+| 18 | created_at | timestamp | — | Ya | NULL | | Waktu dibuat |
+| 19 | updated_at | timestamp | — | Ya | NULL | | Waktu diperbarui |
 
 ---
 
