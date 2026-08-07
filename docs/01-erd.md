@@ -1,15 +1,11 @@
-# Entity Relationship Diagram (ERD)
+# 3.2.1 Entity Relationship Diagram (ERD)
 
-ERD menggambarkan entitas inti aplikasi Prasetya Rent Car beserta atribut dan relasinya.
-Tabel pendukung framework (`sessions`, `password_reset_tokens`, `cache`, `jobs`) tidak
-ditampilkan karena bukan bagian dari domain bisnis.
+Entity Relationship Diagram (ERD) menggambarkan struktur logis basis data aplikasi **Prasetya Rent Car**, yang mencakup entitas inti, atribut, kunci utama (*Primary Key*), kunci tamu (*Foreign Key*), kardinalitas, serta aturan keterhubungan (*optionality*) antar entitas.
 
-> Catatan penting: kolom `bookings.driver_id` mereferensikan **`users.id`** (bukan
-> `drivers.id`), karena penugasan driver dilakukan terhadap akun User berperan `driver`.
-> Profil `drivers` terhubung ke `users` melalui `drivers.user_id`.
-
-> Domain terdiri dari **4 entitas** (User, Car, Driver, Booking). Entitas `Review` sudah
-> dihapus (tabel `reviews` di-drop lewat migration).
+> **Catatan Akademis & Domain Sistem:**
+> 1. Domain basis data aplikasi terdiri dari **4 entitas utama**: `USERS`, `CARS`, `DRIVERS`, dan `BOOKINGS`. Entitas `Review` telah dihapus secara permanen dari skema sistem (tabel `reviews` di-drop via migration).
+> 2. Tabel pendukung bawaan framework Laravel (`sessions`, `password_reset_tokens`, `cache`, `jobs`) tidak dimasukkan ke dalam ERD karena merupakan tabel utilitas teknis framework dan bukan bagian dari domain bisnis aplikasi.
+> 3. Kunci tamu `bookings.driver_id` mereferensikan **`users.id`** (bukan `drivers.id`), karena penugasan driver dilakukan langsung terhadap akun pengguna yang memiliki peran (*role*) `driver`. Profil spesifik driver dikelola tersendiri pada entitas `DRIVERS` yang terhubung ke `USERS` via `drivers.user_id`.
 
 ```mermaid
 erDiagram
@@ -19,124 +15,118 @@ erDiagram
     CARS  ||--o{ BOOKINGS : "disewa pada (car_id)"
 
     USERS {
-        bigint id PK
-        string name
-        string email UK
+        bigint id PK "Auto Increment"
+        string name "len 100"
+        string email UK "len 150"
         timestamp email_verified_at "nullable"
-        string password
+        string password "len 255"
         enum role "admin|customer|driver — default customer"
         enum verification_status "unverified|pending|verified — default unverified"
-        string phone "nullable"
+        string phone "nullable, len 20"
         string whatsapp_number "nullable, len 20"
-        string avatar "nullable"
-        string sim_photo "nullable — foto SIM utk verifikasi"
+        string avatar "nullable, len 255"
+        string sim_photo "nullable, len 255 — foto SIM"
         timestamp verified_at "nullable"
-        string remember_token
-        timestamp created_at
-        timestamp updated_at
+        string remember_token "nullable, len 100"
+        timestamp created_at "nullable"
+        timestamp updated_at "nullable"
     }
 
     CARS {
-        bigint id PK
-        string name
-        string brand
-        string type
-        year year
-        string color
-        string plate_number UK
+        bigint id PK "Auto Increment"
+        string name "len 100"
+        string brand "len 50"
+        string type "len 30"
+        year year "Tahun produksi"
+        string color "len 30"
+        string plate_number UK "len 15 — nomor polisi"
         decimal price_per_day "10,2"
         enum status "available|rented|maintenance — default available"
-        string image "nullable"
+        string image "nullable, len 255"
         text gallery "nullable, cast array"
-        int seats
-        int luggage_capacity "nullable — kapasitas bagasi"
+        int seats "Jumlah kursi"
+        smallint luggage_capacity "nullable — kapasitas bagasi"
         enum transmission "Manual|Automatic|CVT — nullable"
         enum fuel "Bensin|Diesel|Hybrid|Listrik — nullable"
-        int fuel_capacity "nullable — kapasitas bensin liter"
+        smallint fuel_capacity "nullable — liter bensin"
         text description "nullable"
-        timestamp created_at
-        timestamp updated_at
+        timestamp created_at "nullable"
+        timestamp updated_at "nullable"
     }
 
     DRIVERS {
-        bigint id PK
-        bigint user_id FK "-> users.id, cascade"
-        string license_number UK
+        bigint id PK "Auto Increment"
+        bigint user_id FK "-> users.id (CASCADE)"
+        string license_number UK "len 30 — nomor SIM"
         enum status "available|on_duty — default available"
-        timestamp created_at
-        timestamp updated_at
+        timestamp created_at "nullable"
+        timestamp updated_at "nullable"
     }
 
     BOOKINGS {
-        bigint id PK
-        string order_id UK "nullable — order id Midtrans"
-        string snap_token "nullable — token Snap Midtrans"
-        bigint user_id FK "-> users.id, restrict"
-        bigint car_id FK "-> cars.id, restrict"
-        bigint driver_id FK "-> users.id, nullable, set null"
-        string driver_type "nullable — dalam_kota|luar_kota"
-        decimal driver_fee "10,2 default 0"
-        date start_date
-        time pickup_time "nullable"
-        date end_date
-        time return_time "nullable"
-        int total_days
-        decimal total_price "10,2"
-        string pickup_location
-        decimal pickup_lat "10,7 nullable"
-        decimal pickup_lng "10,7 nullable"
-        string dropoff_location
-        decimal dropoff_lat "10,7 nullable"
-        decimal dropoff_lng "10,7 nullable"
+        bigint id PK "Auto Increment"
+        string order_id UK "nullable, len 100 — order ID Midtrans"
+        string snap_token "nullable, len 255 — token Snap Midtrans"
+        bigint user_id FK "-> users.id (RESTRICT)"
+        bigint car_id FK "-> cars.id (RESTRICT)"
+        bigint driver_id FK "-> users.id (SET NULL, nullable)"
+        string driver_type "nullable, len 30 — dalam_kota|luar_kota"
+        decimal driver_fee "10,2 — default 0"
+        date start_date "Tanggal mulai sewa"
+        time pickup_time "nullable — jam penjemputan"
+        date end_date "Tanggal selesai sewa"
+        time return_time "nullable — jam pengembalian"
+        int total_days "Total hari sewa"
+        decimal total_price "10,2 — total biaya"
+        string pickup_location "len 255 — alamat jemput"
+        decimal pickup_lat "10,7 nullable — lat jemput"
+        decimal pickup_lng "10,7 nullable — lng jemput"
+        string dropoff_location "len 255 — alamat antar"
+        decimal dropoff_lat "10,7 nullable — lat antar"
+        decimal dropoff_lng "10,7 nullable — lng antar"
         enum status "pending|confirmed|ongoing|completed|cancelled"
         enum payment_status "unpaid|paid — default unpaid"
-        string payment_proof "nullable — bukti transfer manual"
-        timestamp payment_proof_uploaded_at "nullable — bukti manual masuk review"
+        string payment_proof "nullable, len 255 — bukti transfer manual"
+        timestamp payment_proof_uploaded_at "nullable — waktu upload bukti"
         timestamp payment_window_started_at "nullable — awal countdown bayar"
-        string delivery_proof "nullable — bukti pengantaran driver"
-        string payment_type "nullable — bank_transfer|gopay|qris|dll"
-        string payment_channel "nullable — bca|bni|gopay|dll"
-        string transaction_status "nullable — status dari Midtrans"
+        string delivery_proof "nullable, len 255 — bukti antar driver"
+        string payment_type "nullable, len 30 — bank_transfer|gopay|qris"
+        string payment_channel "nullable, len 30 — bca|bni|gopay|qris"
+        string transaction_status "nullable, len 30 — status transaksi Midtrans"
         timestamp transaction_time "nullable"
         timestamp settlement_time "nullable"
         decimal gross_amount "10,2 nullable"
-        json midtrans_response "nullable — raw callback (audit)"
-        text notes "nullable"
-        timestamp created_at
-        timestamp updated_at
+        json midtrans_response "nullable — raw callback JSON"
+        text notes "nullable — catatan khusus"
+        timestamp payment_notification_sent_at "nullable"
+        timestamp created_at "nullable"
+        timestamp updated_at "nullable"
     }
 ```
 
-## Keterangan Relasi
+---
 
-| Relasi | Kardinalitas | Foreign Key | On Delete |
-|--------|--------------|-------------|-----------|
-| User → Booking (pemesan) | 1 : N | `bookings.user_id` | **restrict** |
-| User → Driver (profil) | 1 : 1 | `drivers.user_id` | cascade |
-| User → Booking (sebagai driver) | 1 : N | `bookings.driver_id` | set null |
-| Car → Booking | 1 : N | `bookings.car_id` | **restrict** |
+## Penjelasan Relasi Entitas
 
-> **Perubahan integritas:** FK `bookings.user_id` dan `bookings.car_id` diubah dari
-> `cascade` menjadi **`restrict`** (migration `2026_06_22_120000`). Tujuannya melindungi
-> jejak finansial/audit — user atau mobil yang masih punya riwayat booking tidak bisa
-> dihapus, sehingga data historis tidak ikut terhapus. `driver_id` tetap `set null`.
+| Relasi Entitas | Kardinalitas | Foreign Key | Aturan Integrity (*On Delete*) | Penjelasan Akademis |
+|---|---|---|---|---|
+| **USERS → BOOKINGS** *(Pemesan)* | **1 : N** | `bookings.user_id` | **`ON DELETE RESTRICT`** | Satu pengguna (*Customer*) dapat melakukan banyak pemesanan kendaraan. Aturan `RESTRICT` menjamin data histori transaksi tidak hilang dan pengguna tidak bisa dihapus jika memiliki transaksi aktif. |
+| **USERS → DRIVERS** *(Profil)* | **1 : 1** | `drivers.user_id` | **`ON DELETE CASCADE`** | Pengguna yang berperan sebagai driver memiliki tepat 1 profil driver. Jika akun pengguna dihapus, profil driver terkait otomatis terhapus (`CASCADE`). |
+| **USERS → BOOKINGS** *(Driver)* | **1 : N** | `bookings.driver_id` | **`ON DELETE SET NULL`** | Satu akun driver dapat ditugaskan pada banyak transaksi booking. Jika akun driver dihapus, kolom `driver_id` pada transaksi terkait diisi `NULL` tanpa menghapus histori booking. |
+| **CARS → BOOKINGS** | **1 : N** | `bookings.car_id` | **`ON DELETE RESTRICT`** | Satu unit mobil dapat disewa dalam banyak transaksi booking berurutan. Aturan `RESTRICT` mencegah penghapusan unit mobil yang memiliki riwayat sewa. |
 
-## Catatan Kolom Pembayaran (Midtrans)
+---
 
-Kolom `order_id … midtrans_response` ditambahkan lewat migration
-`2026_06_23_000000_add_midtrans_fields_to_bookings_table` untuk integrasi **Midtrans Snap**:
+## Catatan Atribut Khusus Skema Basis Data
 
-- `order_id` — unik, format `BOOKING-{id}-{timestamp}-{random}`, stabil selama alur bayar
-  normal. Order baru dibuat hanya saat regenerate token dengan `forceNew`.
-- `snap_token` — token untuk membuka halaman pembayaran Snap.
-- `transaction_status` — status mentah dari Midtrans (`settlement`, `pending`, `expire`, dll).
-- `midtrans_response` — JSON respons callback/notifikasi mentah untuk audit trail.
+1. **Integrasi Midtrans Payment Gateway**:
+   - `order_id`: Kode unik transaksi pembayaran dengan format `BOOKING-{id}-{timestamp}-{rand}`.
+   - `snap_token`: Token autentikasi halaman Snap Midtrans.
+   - `transaction_status`: Status pembayaran real-time dari callback webhook Midtrans (`settlement`, `pending`, `expire`, `cancel`, `deny`).
 
-## Catatan Kolom Payment Review & Driver Fee
+2. **Skema Pembayaran Manual & Windowing**:
+   - `payment_proof_uploaded_at`: Penanda waktu saat bukti transfer manual diunggah oleh customer untuk diproses review admin.
+   - `payment_window_started_at`: Timestamp acuan countdown batas waktu pembayaran. Jika admin menolak bukti transfer, timestamp ini di-reset ke `now()` untuk memberikan jendela pembayaran baru.
 
-- `driver_type` / `driver_fee` — tarif driver tambahan per hari (`dalam_kota` / `luar_kota`),
-  disimpan permanen pada booking agar tidak berubah saat config tarif berubah.
-- `payment_proof_uploaded_at` — penanda bukti transfer manual sudah masuk review admin.
-  Selama terisi, auto-expire tidak membatalkan booking.
-- `payment_window_started_at` — awal countdown pembayaran. Saat admin menolak bukti bayar,
-  field ini di-reset ke `now()` supaya customer mendapat jendela pembayaran baru.
+3. **Komputasi Tarif & Audit Driver**:
+   - `driver_type` & `driver_fee`: Menyimpan jenis pilihan lokasi (`dalam_kota` / `luar_kota`) dan total biaya driver secara permanen pada transaksi booking agar nilai transaksi tidak berubah jika tarif global diubah di kemudian hari.

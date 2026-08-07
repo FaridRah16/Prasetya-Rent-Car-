@@ -34,6 +34,49 @@
     #mapModal .modal-body {
         padding: 0;
     }
+
+    .map-search-panel {
+        padding: 1rem;
+        background: #fff;
+        border-bottom: 1px solid #e9ecef;
+    }
+
+    .map-search-results {
+        display: none;
+        max-height: 180px;
+        overflow-y: auto;
+        margin-top: .5rem;
+        border: 1px solid #dee2e6;
+        border-radius: .5rem;
+        background: #fff;
+    }
+
+    .map-search-result {
+        width: 100%;
+        padding: .65rem .75rem;
+        border: 0;
+        border-bottom: 1px solid #f1f3f5;
+        background: #fff;
+        text-align: left;
+        font-size: .875rem;
+        color: #212529;
+    }
+
+    .map-search-result:hover,
+    .map-search-result:focus {
+        background: #f8f9fa;
+        outline: none;
+    }
+
+    .map-search-result:last-child {
+        border-bottom: 0;
+    }
+
+    .map-search-status {
+        min-height: 1.25rem;
+        margin-top: .35rem;
+        font-size: .8rem;
+    }
     
     #map {
         height: 450px;
@@ -360,6 +403,16 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body">
+                <div class="map-search-panel">
+                    <div class="input-group">
+                        <input type="text" class="form-control" id="mapSearchInput" placeholder="Cari nama jalan atau alamat">
+                        <button type="button" class="btn btn-primary" id="mapSearchButton" onclick="searchMapLocation()" aria-label="Cari lokasi">
+                            <i class="bi bi-search"></i>
+                        </button>
+                    </div>
+                    <div class="map-search-status text-muted" id="mapSearchStatus"></div>
+                    <div class="map-search-results" id="mapSearchResults"></div>
+                </div>
                 <div id="map" style="height:450px;width:100%;min-height:450px;"></div>
                 <div class="p-3 bg-light">
                     <small class="text-muted">
@@ -386,7 +439,7 @@
 <script>
     let selectedCarPrice = {{ $selectedCarId ? $cars->find($selectedCarId)?->price_per_day ?? 0 : 0 }};
     let selectedCarName = @js($selectedCarId ? ($cars->find($selectedCarId)?->name ?? '') : '');
-    let map, marker, currentMapTarget = 'pickup';
+    let map, marker, currentMapTarget = 'pickup', mapSearchAbortController = null;
 
     // Initialize summary if car is preselected
     if (selectedCarPrice > 0) {
@@ -491,13 +544,164 @@
         bootstrap.Modal.getOrCreateInstance(modalEl).show();
     }
 
+    function setMapSearchStatus(message, type = 'muted') {
+        const status = document.getElementById('mapSearchStatus');
+        status.className = 'map-search-status text-' + type;
+        status.textContent = message;
+    }
+
+    function clearMapSearchResults() {
+        const results = document.getElementById('mapSearchResults');
+        results.innerHTML = '';
+        results.style.display = 'none';
+    }
+
+    function reverseGeocodeLatLng(latlng) {
+        const fallback = latlng.lat.toFixed(6) + ', ' + latlng.lng.toFixed(6);
+        const params = new URLSearchParams({
+            lat: latlng.lat,
+            lon: latlng.lng,
+            format: 'json',
+            'accept-language': 'id'
+        });
+
+        document.getElementById('mapAddress').value = fallback;
+
+        fetch('https://nominatim.openstreetmap.org/reverse?' + params.toString(), {
+                headers: { 'Accept': 'application/json' }
+            })
+            .then(r => {
+                if (!r.ok) throw new Error('geocode failed: ' + r.status);
+                return r.json();
+            })
+            .then(data => {
+                document.getElementById('mapAddress').value = data.display_name || fallback;
+            })
+            .catch(() => {
+                document.getElementById('mapAddress').value = fallback;
+            });
+    }
+
+    function placeMapMarker(latlng, address = '', moveMap = false) {
+        if (marker) map.removeLayer(marker);
+
+        marker = L.marker(latlng, { draggable: true }).addTo(map);
+        marker.on('dragend', function(e) {
+            reverseGeocodeLatLng(e.target.getLatLng());
+        });
+
+        if (moveMap) {
+            map.setView(latlng, Math.max(map.getZoom(), 17));
+        }
+
+        if (address) {
+            document.getElementById('mapAddress').value = address;
+        } else {
+            reverseGeocodeLatLng(latlng);
+        }
+    }
+
+    function searchMapLocation() {
+        const input = document.getElementById('mapSearchInput');
+        const button = document.getElementById('mapSearchButton');
+        const query = input.value.trim();
+
+        clearMapSearchResults();
+
+        if (query.length < 3) {
+            setMapSearchStatus('Masukkan minimal 3 karakter.', 'danger');
+            return;
+        }
+
+        if (mapSearchAbortController) {
+            mapSearchAbortController.abort();
+        }
+
+        const controller = new AbortController();
+        mapSearchAbortController = controller;
+        button.disabled = true;
+        setMapSearchStatus('Mencari lokasi...', 'muted');
+
+        const params = new URLSearchParams({
+            q: query,
+            format: 'json',
+            limit: '6',
+            addressdetails: '1',
+            countrycodes: 'id',
+            'accept-language': 'id'
+        });
+
+        fetch('https://nominatim.openstreetmap.org/search?' + params.toString(), {
+                headers: { 'Accept': 'application/json' },
+                signal: controller.signal
+            })
+            .then(r => {
+                if (!r.ok) throw new Error('search failed: ' + r.status);
+                return r.json();
+            })
+            .then(results => {
+                if (!Array.isArray(results) || results.length === 0) {
+                    setMapSearchStatus('Lokasi tidak ditemukan. Coba nama jalan atau kecamatan yang lebih spesifik.', 'danger');
+                    return;
+                }
+
+                renderMapSearchResults(results);
+                setMapSearchStatus('Pilih salah satu hasil pencarian.', 'muted');
+            })
+            .catch(error => {
+                if (error.name === 'AbortError') return;
+                setMapSearchStatus('Pencarian gagal. Coba lagi atau pilih langsung di peta.', 'danger');
+            })
+            .finally(() => {
+                if (mapSearchAbortController === controller) {
+                    button.disabled = false;
+                    mapSearchAbortController = null;
+                }
+            });
+    }
+
+    function renderMapSearchResults(results) {
+        const container = document.getElementById('mapSearchResults');
+        container.innerHTML = '';
+
+        results.forEach(function(result) {
+            const lat = parseFloat(result.lat);
+            const lng = parseFloat(result.lon);
+            if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+
+            const item = document.createElement('button');
+            item.type = 'button';
+            item.className = 'map-search-result';
+            item.textContent = result.display_name || (lat.toFixed(6) + ', ' + lng.toFixed(6));
+            item.addEventListener('click', function() {
+                selectMapSearchResult(result);
+            });
+            container.appendChild(item);
+        });
+
+        container.style.display = container.children.length > 0 ? 'block' : 'none';
+    }
+
+    function selectMapSearchResult(result) {
+        const lat = parseFloat(result.lat);
+        const lng = parseFloat(result.lon);
+        if (!Number.isFinite(lat) || !Number.isFinite(lng)) return;
+
+        const latlng = L.latLng(lat, lng);
+        placeMapMarker(latlng, result.display_name || (lat.toFixed(6) + ', ' + lng.toFixed(6)), true);
+        clearMapSearchResults();
+        setMapSearchStatus('Titik ditemukan. Geser marker jika perlu.', 'success');
+    }
+
     // Membuat objek peta (sekali) lalu menyegarkannya. Dipanggil dari listener shown.bs.modal.
     function initOrRefreshMap() {
         const target = currentMapTarget;
-        const existingLat = document.getElementById(target + '_lat').value;
-        const existingLng = document.getElementById(target + '_lng').value;
-        const center = (existingLat && existingLng)
-            ? [parseFloat(existingLat), parseFloat(existingLng)]
+        const existingLat = parseFloat(document.getElementById(target + '_lat').value);
+        const existingLng = parseFloat(document.getElementById(target + '_lng').value);
+        const existingAddress = document.getElementById(target + '_location').value || '';
+        const hasExistingCoords = Number.isFinite(existingLat) && Number.isFinite(existingLng);
+        const center = hasExistingCoords
+            ? [existingLat, existingLng]
             : [-6.2088, 106.8456]; // Default: Jakarta
 
         // Buat peta sekali saja; pada pembukaan berikutnya cukup invalidateSize.
@@ -525,27 +729,9 @@
 
             // Click/tap to place marker
             map.on('click', function(e) {
-                if (marker) map.removeLayer(marker);
-                marker = L.marker(e.latlng).addTo(map);
-
-                // Reverse geocode untuk mengisi alamat (best-effort).
-                // Nominatim publik punya rate limit / bisa menolak request; jika gagal
-                // (HTTP error, diblokir, atau tanpa hasil) jatuh ke fallback koordinat
-                // agar field alamat tidak pernah kosong.
-                const fallback = e.latlng.lat.toFixed(6) + ', ' + e.latlng.lng.toFixed(6);
-                fetch(`https://nominatim.openstreetmap.org/reverse?lat=${e.latlng.lat}&lon=${e.latlng.lng}&format=json`, {
-                        headers: { 'Accept': 'application/json' }
-                    })
-                    .then(r => {
-                        if (!r.ok) throw new Error('geocode failed: ' + r.status);
-                        return r.json();
-                    })
-                    .then(data => {
-                        document.getElementById('mapAddress').value = data.display_name || fallback;
-                    })
-                    .catch(() => {
-                        document.getElementById('mapAddress').value = fallback;
-                    });
+                placeMapMarker(e.latlng);
+                clearMapSearchResults();
+                setMapSearchStatus('Titik dipilih. Geser marker jika perlu.', 'success');
             });
         }
 
@@ -555,6 +741,9 @@
             marker = null;
         }
         document.getElementById('mapAddress').value = '';
+        document.getElementById('mapSearchInput').value = existingAddress;
+        clearMapSearchResults();
+        setMapSearchStatus('', 'muted');
         map.setView(center, 13);
 
         // PENTING: modal Bootstrap punya animasi, sehingga saat peta pertama kali dibuat
@@ -564,16 +753,27 @@
         setTimeout(function () { map.invalidateSize(); }, 300);
 
         // Jika target ini sudah punya koordinat, tampilkan marker & alamat yang tersimpan.
-        if (existingLat && existingLng) {
-            marker = L.marker(center).addTo(map);
-            document.getElementById('mapAddress').value =
-                document.getElementById(target + '_location').value || '';
+        if (hasExistingCoords) {
+            placeMapMarker(L.latLng(existingLat, existingLng), existingAddress);
         }
     }
 
     // Listener PERMANEN: dipasang sekali saat skrip dimuat. Bootstrap memicu event ini
     // setiap kali modal selesai tampil, sehingga peta selalu dibangun/disegarkan.
     document.getElementById('mapModal').addEventListener('shown.bs.modal', initOrRefreshMap);
+    document.getElementById('mapModal').addEventListener('hidden.bs.modal', function() {
+        if (mapSearchAbortController) {
+            mapSearchAbortController.abort();
+            mapSearchAbortController = null;
+        }
+        document.getElementById('mapSearchButton').disabled = false;
+    });
+    document.getElementById('mapSearchInput').addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            searchMapLocation();
+        }
+    });
 
     function confirmMapLocation() {
         if (!marker) {

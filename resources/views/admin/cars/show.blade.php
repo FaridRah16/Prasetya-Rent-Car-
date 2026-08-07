@@ -194,7 +194,7 @@
                     <!-- PENGEMUDI -->
                     <div class="spec-item-admin-show">
                         <div class="spec-icon-box-admin-show">
-                            <i class="bi bi-steering"></i>
+                            <i class="bi bi-person-badge-fill"></i>
                         </div>
                         <div class="spec-text-details-admin-show">
                             <span class="spec-label">Pengemudi</span>

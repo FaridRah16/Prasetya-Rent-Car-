@@ -1,341 +1,743 @@
-# Sequence Diagram
+# 3.3.3 Sequence Diagram
 
-Sequence diagram menggambarkan interaksi antar objek (Aktor → Route/Middleware →
-Controller → Model → Database → View) untuk skenario utama. Alur mengikuti implementasi
-controller secara akurat.
+Sequence Diagram menggambarkan urutan pertukaran pesan (*message flow*) secara kronologis antar komponen sistem (Aktor, Browser, Route, Request Validation, Controller, Model, Database, Storage, dan Midtrans Gateway) untuk setiap Use Case berdasarkan *source code* Laravel aplikasi **Prasetya Rent Car**.
 
-## 1. Login
+---
+
+## 3.3.3.1 Sequence Diagram: Login
 
 ```mermaid
 sequenceDiagram
-    actor U as User
+    autonumber
+    actor User as Aktor (Guest/User)
     participant B as Browser
     participant R as Route (web.php)
-    participant MW as guest middleware
-    participant AC as AuthController
-    participant A as Auth (Facade)
+    participant C as AuthController
+    participant Auth as Authentication (Auth Facade)
+    participant M as Model User
     participant DB as Database
 
-    U->>B: Isi email & password
-    B->>R: POST /login
-    R->>MW: cek belum login
-    MW->>AC: login(Request)
-    AC->>AC: validate(email, password)
-    AC->>A: Auth::attempt(credentials, remember)
-    A->>DB: SELECT user WHERE email
-    DB-->>A: data user
-    alt Kredensial valid
-        A-->>AC: true
-        AC->>B: session()->regenerate()
-        AC->>A: Auth::user() -> cek role
-        alt role admin
-            AC-->>B: redirect admin.dashboard
-        else role driver
-            AC-->>B: redirect driver.dashboard
-        else role customer
-            AC-->>B: redirect customer.dashboard
+    User->>B: Input Email & Password
+    B->>R: POST /login (Credentials)
+    R->>C: login(Request $request)
+    activate C
+    C->>C: Validate Email & Password
+    C->>Auth: Auth::attempt(credentials, remember)
+    activate Auth
+    Auth->>M: User::where('email', $email)->first()
+    activate M
+    M->>DB: SELECT * FROM users WHERE email = ?
+    DB-->>M: Record Data User & Password Hash
+    deactivate M
+    
+    alt Credentials Valid
+        Auth-->>C: true (Authenticated)
+        C->>B: $request->session()->regenerate()
+        C->>Auth: Auth::user()->role
+        Auth-->>C: role ('admin' / 'driver' / 'customer')
+        
+        alt role == 'admin'
+            C-->>B: Redirect route('admin.dashboard')
+        else role == 'driver'
+            C-->>B: Redirect route('driver.dashboard')
+        else role == 'customer'
+            C-->>B: Redirect route('customer.dashboard')
         end
-    else Kredensial salah
-        A-->>AC: false
-        AC-->>B: ValidationException 'Email atau password salah'
+    else Credentials Invalid
+        Auth-->>C: false
+        C-->>B: Throw ValidationException ('Email atau password salah')
     end
+    deactivate Auth
+    deactivate C
 ```
 
-## 2. Verifikasi Akun (Customer Ajukan, Admin Konfirmasi)
+### Penjelasan Akademis:
+- **Tujuan**: Menggambarkan proses verifikasi kredensial pengguna dan pembuatan sesi login.
+- **Participant**: User, Browser, Route, AuthController, Authentication Facade, Model User, dan Database.
+- **Kondisi Awal**: Pengguna mengirimkan formulir login.
+- **Alur Pesan**: Controller memvalidasi input, memanggil `Auth::attempt()`, mencocokkan hash password di database, meregenerasi sesi, dan melakukan pengarahan berdasarkan *role*.
+- **Kondisi Akhir**: Sesi terdaftar dan pengguna masuk ke dashboard role terkait.
+
+---
+
+## 3.3.3.2 Sequence Diagram: Registrasi Akun
 
 ```mermaid
 sequenceDiagram
-    actor C as Customer
-    actor A as Admin
-    participant PC as Customer\ProfileController
-    participant UC as Admin\UserController
-    participant S as Storage (local/private)
-    participant U as User Model
-
-    C->>PC: POST /customer/profile/verification (phone, sim_photo)
-    alt status verified / pending
-        PC-->>C: error 'sudah terverifikasi / menunggu konfirmasi'
-    else status unverified
-        PC->>PC: validate(phone angka, sim image max 2MB)
-        opt ada sim_photo lama
-            PC->>S: delete(sim_photo lama)
-        end
-        PC->>S: store('sim_photos')
-        S-->>PC: path
-        PC->>U: update(phone, sim_photo, verification_status=pending)
-        PC-->>C: 'Pengajuan dikirim, menunggu konfirmasi admin'
-    end
-
-    A->>UC: POST /admin/users/{id}/verify
-    UC->>U: findOrFail(id)
-    alt sim_photo kosong
-        UC-->>A: error 'user belum unggah SIM'
-    else ada sim_photo
-        UC->>U: update(verification_status=verified, verified_at=now)
-        UC-->>A: 'Akun berhasil diverifikasi'
-    end
-
-    opt admin menolak
-        A->>UC: POST /admin/users/{id}/reject-verification
-        UC->>S: delete(sim_photo)
-        UC->>U: update(verification_status=unverified, sim_photo=null, verified_at=null)
-        UC-->>A: 'Verifikasi ditolak'
-    end
-```
-
-## 3. Membuat Booking (dengan proteksi race condition)
-
-```mermaid
-sequenceDiagram
-    actor C as Customer
+    autonumber
+    actor Guest as Aktor (Guest)
     participant B as Browser
-    participant MW as auth + role:customer
-    participant BC as Customer\BookingController
-    participant DB as DB Facade (Transaction)
-    participant Car as Car Model
-    participant Bk as Booking Model
+    participant R as Route (web.php)
+    participant V as Request Validation
+    participant C as AuthController
+    participant M as Model User
+    participant DB as Database
 
-    C->>B: Isi form booking & submit
-    B->>MW: POST /customer/bookings
-    MW->>BC: store(Request)
-    BC->>BC: cek Auth::user()->isVerified()
-    alt belum verified
-        BC-->>C: redirect ke profil 'selesaikan verifikasi dahulu'
-    end
-    BC->>BC: validate(input)
-    BC->>BC: hitung pickup/return datetime
-    BC->>BC: cek return > pickup
-    BC->>BC: cek pickup datetime >= now
-    BC->>BC: total_days = ceil(jam/24)
-    BC->>BC: hitung driver_type + driver_fee
-    BC->>DB: DB::transaction(...)
-    activate DB
-    DB->>Car: lockForUpdate()->findOrFail(car_id)
-    Car-->>DB: data mobil (terkunci)
-    DB->>DB: tolak jika status maintenance
-    DB->>Bk: query overlap (car_id, tanggal+jam)
-    Bk-->>DB: ada/tidak overlap
-    opt driver dipilih
-        DB->>Bk: query overlap driver_id
-        Bk-->>DB: ada/tidak overlap
-    end
-    DB->>Bk: Booking::create(status=pending, unpaid, payment_window_started_at=now)
-    Bk-->>DB: booking baru
-    DB-->>BC: commit
-    deactivate DB
-    BC-->>B: redirect ke detail booking + pesan sukses
-```
-
-## 4. Upload Bukti Bayar Manual & Verifikasi Admin
-
-```mermaid
-sequenceDiagram
-    actor C as Customer
-    actor A as Admin
-    participant CBC as Customer\BookingController
-    participant ABC as Admin\BookingController
-    participant S as Storage (local/private)
-    participant Bk as Booking Model
-
-    C->>CBC: POST upload-payment (file)
-    CBC->>CBC: validate(image, max 2MB)
-    CBC->>Bk: findOrFail(id) milik user
-    CBC->>CBC: guard status=pending & payment_status=unpaid
-    CBC->>CBC: guard !isPaymentExpired()
-    opt ada bukti lama
-        CBC->>S: delete(payment_proof lama)
-    end
-    CBC->>S: store('payments')
-    S-->>CBC: path
-    CBC->>Bk: update(payment_proof=path, payment_proof_uploaded_at=now)
-    CBC-->>C: 'Menunggu verifikasi admin'
-
-    A->>ABC: POST verify-payment (id)
-    ABC->>Bk: findOrFail(id)
-    alt payment_proof kosong / status bukan pending-unpaid / expired
-        ABC-->>A: error validasi state pembayaran
-    else valid
-        ABC->>Bk: update(payment_status=paid, status=confirmed)
-        ABC-->>A: 'Pembayaran diverifikasi & booking dikonfirmasi'
-    end
-
-    opt admin menolak bukti
-        A->>ABC: POST reject-payment (id)
-        ABC->>Bk: findOrFail(id)
-        ABC->>ABC: guard status=pending & payment_status=unpaid & ada proof
-        ABC->>S: delete(payment_proof)
-        ABC->>Bk: update(payment_proof=null, payment_proof_uploaded_at=null, payment_window_started_at=now, status=pending)
-        ABC-->>A: 'Bukti pembayaran ditolak'
+    Guest->>B: Input Data Diri pada Form Registrasi
+    B->>R: POST /register
+    R->>V: Validate Register Request
+    activate V
+    alt Validasi Gagal
+        V-->>B: Redirect Back with Validation Errors
+    else Validasi Lolos
+        V->>C: register(Request $request)
+        deactivate V
+        activate C
+        C->>C: Hash Password (Hash::make)
+        C->>M: User::create(userData)
+        activate M
+        M->>DB: INSERT INTO users (name, email, password, role, ...)
+        DB-->>M: Success & Inserted ID
+        deactivate M
+        C->>C: Auth::login($user) & Session Regenerate
+        C-->>B: Redirect route('customer.dashboard') + Alert Sukses
+        deactivate C
     end
 ```
 
-## 4b. Pembayaran Online via Midtrans Snap
+### Penjelasan Akademis:
+- **Tujuan**: Menggambarkan pendaftaran pengguna baru dan pembuatan akun di database.
+- **Participant**: Guest, Browser, Route, Request Validation, AuthController, Model User, dan Database.
+- **Alur Pesan**: Data registrasi divalidasi oleh Request Validation. Jika valid, controller mengenkripsi password, menyimpan ke tabel `users`, dan mengautentikasi pengguna secara otomatis.
+
+---
+
+## 3.3.3.3 Sequence Diagram: Landing Page
 
 ```mermaid
 sequenceDiagram
-    actor C as Customer
-    participant PC as Customer\PaymentController
-    participant MS as MidtransService
-    participant MT as Midtrans (Snap API)
-    participant Bk as Booking Model
+    autonumber
+    actor User as Aktor (Guest/Customer)
+    participant B as Browser
+    participant R as Route (web.php)
+    participant C as Public\CarController
+    participant M as Model Car
+    participant DB as Database
 
-    C->>PC: GET /customer/bookings/{id}/payment
-    PC->>Bk: where user_id ->findOrFail(id)
-    alt status != pending / sudah paid
-        PC-->>C: redirect ke detail booking
-    else payment_proof_uploaded_at terisi
-        PC-->>C: redirect detail 'menunggu verifikasi admin'
-    else isPaymentExpired()
-        PC->>Bk: update(status=cancelled)
-        PC-->>C: 'Batas waktu pembayaran habis, dibatalkan'
-    else masih pending & valid
-        PC->>MS: createSnapToken(booking)
-        MS->>MS: pakai ulang order_id/snap_token bila ada
-        opt belum ada token / forceNew
-            MS->>MS: set order_id baru (unik)
+    User->>B: Akses Katalog Mobil / Filter
+    B->>R: GET /cars?brand=Toyota&type=SUV
+    R->>C: index(Request $request)
+    activate C
+    C->>M: Car::query()->whereFilters()->paginate()
+    activate M
+    M->>DB: SELECT * FROM cars WHERE brand='Toyota' AND type='SUV'
+    DB-->>M: Collection Data Mobil
+    deactivate M
+    C-->>B: Render View public.cars.index
+    deactivate C
+```
+
+### Penjelasan Akademis:
+- **Tujuan**: Menampilkan halaman eksplorasi armada mobil publik.
+- **Participant**: User, Browser, Route, Public\CarController, Model Car, dan Database.
+- **Alur Pesan**: Controller menerjemahkan parameter URL filter dan mengeksekusi kueri filter pada Model Car.
+
+---
+
+## 3.3.3.4 Sequence Diagram: Buat Booking
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Customer as Aktor (Customer)
+    participant B as Browser
+    participant R as Route (web.php)
+    participant V as Request Validation
+    participant C as Customer\BookingController
+    participant DB as Database (Transaction)
+    participant MC as Model Car
+    participant MB as Model Booking
+
+    Customer->>B: Input Form Booking (Tanggal, Jam, Driver)
+    B->>R: POST /customer/bookings
+    R->>C: store(Request $request)
+    activate C
+    C->>C: Auth::user()->isVerified()
+    alt Unverified User
+        C-->>B: Redirect route('customer.profile.edit') + Alert Warning
+    else Verified User
+        C->>V: Validate Booking Inputs & Dates
+        activate V
+        V-->>C: Validation Passed
+        deactivate V
+        C->>DB: DB::beginTransaction()
+        activate DB
+        C->>MC: Car::lockForUpdate()->find($carId)
+        MC->>DB: SELECT * FROM cars WHERE id = ? FOR UPDATE
+        DB-->>MC: Car Record Locked
+        C->>MB: Booking::scopeBlockingSlot()->checkOverlap()
+        MB->>DB: SELECT COUNT(*) FROM bookings WHERE car_id = ? AND overlap
+        DB-->>MB: Overlap Count (0)
+        
+        alt Overlap / Maintenance
+            DB-->>C: Rollback Transaction
+            C-->>B: Redirect Back with Error 'Jadwal Bentrok'
+        else Slot Available
+            C->>C: Calculate Total Days & Driver Fee
+            C->>MB: Booking::create(bookingData)
+            MB->>DB: INSERT INTO bookings (...)
+            DB-->>MB: New Booking Record
+            DB-->>C: DB::commit()
+            deactivate DB
+            C-->>B: Redirect route('customer.bookings.show', $id)
         end
-        MS->>MT: Snap::getSnapToken(params + expiry)
-        MT-->>MS: snap_token
-        MS->>Bk: update(order_id, snap_token, gross_amount)
-        MS-->>PC: snap_token
-        PC-->>C: tampilkan halaman Snap (redirect vtweb)
     end
-
-    C->>MT: Pilih metode & bayar (VA/GoPay/QRIS)
-    MT-->>C: redirect callback finish/unfinish/error
-    C->>PC: GET .../payment/finish
-    PC->>MS: syncStatusFromMidtrans(booking)
-    MS->>MT: Transaction::status(order_id)
-    MT-->>MS: transaction_status
-    MS->>MS: handleNotification(status)
-    MS->>Bk: update(payment_status, status, payment_type, dll)
-    PC->>Bk: refresh()
-    alt paid & confirmed
-        PC-->>C: '✅ Pembayaran berhasil, booking dikonfirmasi'
-    else masih pending
-        PC-->>C: '⏳ Masih diproses, klik Cek Status'
-    end
+    deactivate C
 ```
 
-## 4c. Webhook Notifikasi Midtrans (Server-to-Server)
+### Penjelasan Akademis:
+- **Tujuan**: Menggambarkan pembuatan transaksi sewa mobil aman dengan penguncian baris database (*pessimistic locking*).
+- **Participant**: Customer, Browser, Route, Request Validation, BookingController, Database Transaction, Model Car, dan Model Booking.
+- **Alur Pesan**: Controller memastikan akun terverifikasi, memvalidasi input, membuka transaksi database, mengeksekusi `lockForUpdate()`, mengecek ketersediaan tanggal, dan menyimpan pesanan.
+
+---
+
+## 3.3.3.5 Sequence Diagram: Kelola Profil & Verifikasi Akun
 
 ```mermaid
 sequenceDiagram
-    participant MT as Midtrans
-    participant R as Route /api/payment/notification
+    autonumber
+    actor Customer as Aktor (Customer)
+    participant B as Browser
+    participant R as Route (web.php)
+    participant C as Customer\ProfileController
+    participant S as Storage (Disk Private)
+    participant M as Model User
+    participant DB as Database
+
+    Customer->>B: Unggah Foto SIM & Input No Telp
+    B->>R: POST /customer/profile/verification
+    R->>C: submitVerification(Request $request)
+    activate C
+    C->>C: Validate Image (max 2MB, mimes: jpg,png)
+    C->>S: Storage::disk('private')->put('sim_photos', $file)
+    activate S
+    S-->>C: Returned File Path ($path)
+    deactivate S
+    C->>M: $user->update(['sim_photo' => $path, 'verification_status' => 'pending'])
+    activate M
+    M->>DB: UPDATE users SET sim_photo = ?, verification_status = 'pending'
+    DB-->>M: Success
+    deactivate M
+    C-->>B: Redirect Profil + Alert 'Pengajuan Berhasil'
+    deactivate C
+```
+
+### Penjelasan Akademis:
+- **Tujuan**: Mengunggah dokumen SIM ke direktori privat dan memperbarui status akun.
+- **Participant**: Customer, Browser, Route, ProfileController, Storage Disk, Model User, dan Database.
+
+---
+
+## 3.3.3.6 Sequence Diagram: Pembayaran
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Customer as Aktor (Customer)
+    participant B as Browser
+    participant R as Route (web.php)
+    participant C as Customer\PaymentController
+    participant M as Model Booking
+    participant DB as Database
+
+    Customer->>B: Akses Halaman Bayar (GET /customer/bookings/{id}/payment)
+    B->>R: GET /customer/bookings/{id}/payment
+    R->>C: show($bookingId)
+    activate C
+    C->>M: Booking::findOrFail($bookingId)
+    M->>DB: SELECT * FROM bookings WHERE id = ?
+    DB-->>M: Booking Record
+    C->>M: $booking->isPaymentExpired()
+    
+    alt Payment Expired
+        C->>M: $booking->update(['status' => 'cancelled'])
+        M->>DB: UPDATE bookings SET status = 'cancelled'
+        C-->>B: Redirect Detail + Pesan 'Waktu Bayar Habis'
+    else Payment Valid
+        C-->>B: Render View Payment (Opsi Manual & Midtrans)
+    end
+    deactivate C
+```
+
+### Penjelasan Akademis:
+- **Tujuan**: Memeriksa batas waktu pembayaran dan menampilkan opsi metode pembayaran.
+- **Participant**: Customer, Browser, Route, PaymentController, Model Booking, dan Database.
+
+---
+
+## 3.3.3.7 Sequence Diagram: Pembayaran Manual
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Customer as Aktor (Customer)
+    participant B as Browser
+    participant R as Route (web.php)
+    participant C as Customer\BookingController
+    participant S as Storage (Disk Private)
+    participant M as Model Booking
+    participant DB as Database
+
+    Customer->>B: Upload Resi Transfer Bank Manual
+    B->>R: POST /customer/bookings/{id}/upload-payment
+    R->>C: uploadPayment(Request $request, $id)
+    activate C
+    C->>C: Validate Image File (max 2MB)
+    C->>S: Storage::disk('private')->put('payments', $file)
+    activate S
+    S-->>C: Returned Path ($path)
+    deactivate S
+    C->>M: $booking->update(['payment_proof' => $path, 'payment_proof_uploaded_at' => now()])
+    activate M
+    M->>DB: UPDATE bookings SET payment_proof = ?, payment_proof_uploaded_at = NOW()
+    DB-->>M: Success
+    deactivate M
+    C-->>B: Redirect Detail + Alert 'Menunggu Verifikasi Admin'
+    deactivate C
+```
+
+### Penjelasan Akademis:
+- **Tujuan**: Merekam berkas bukti transfer manual ke dalam storage privat dan mencatat timestamp pengunggahan.
+- **Participant**: Customer, Browser, Route, BookingController, Storage Disk, Model Booking, dan Database.
+
+---
+
+## 3.3.3.8 Sequence Diagram: Payment Gateway (Midtrans)
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Customer as Aktor (Customer)
+    participant B as Browser
+    participant C as Customer\PaymentController
+    participant MS as MidtransService
+    participant MT as Midtrans Snap API
     participant NC as PaymentNotificationController
-    participant MS as MidtransService
-    participant Bk as Booking Model
+    participant M as Model Booking
+    participant DB as Database
 
-    MT->>R: POST /api/payment/notification (tanpa CSRF/auth)
-    R->>NC: handle(Request)
-    NC->>NC: isValidSignature() — SHA512(order_id+status_code+gross_amount+server_key)
-    alt signature tidak valid
-        NC-->>MT: 400 Invalid signature
-    else valid
-        NC->>MS: handleNotification(request->all())
-        MS->>Bk: where order_id ->lockForUpdate()->first()
-        alt booking tidak ditemukan
-            MS-->>NC: success=false
-            NC-->>MT: 404 Booking not found
-        else booking cancelled/completed
-            MS->>Bk: update(midtrans_response)
-            MS-->>NC: success=true ignored=true
-        else booking paid & status bukan refund
-            MS->>Bk: update(midtrans_response)
-            MS-->>NC: success=true ignored=true
-        else ditemukan
-            MS->>Bk: simpan midtrans_response (audit)
-            MS->>MS: map transaction_status -> status internal
-            MS->>Bk: update(payment_status, status, payment_type, dll)
-            opt status baru cancelled
-                MS->>Bk: releaseResources()
-            end
-            MS-->>NC: success=true
-            NC-->>MT: 200 OK
+    Customer->>B: Klik 'Bayar via Payment Gateway'
+    B->>C: show($bookingId)
+    activate C
+    C->>MS: createSnapToken($booking)
+    activate MS
+    MS->>MT: Snap::getSnapToken($params)
+    activate MT
+    MT-->>MS: snap_token
+    deactivate MT
+    MS->>M: $booking->update(['order_id' => $orderId, 'snap_token' => $token])
+    M->>DB: UPDATE bookings SET order_id = ?, snap_token = ?
+    MS-->>C: snap_token
+    deactivate MS
+    C-->>B: Render Snap Modal JS Window
+    deactivate C
+
+    Customer->>MT: Selesaikan Pembayaran di Modal Snap
+    MT->>NC: Webhook POST /api/payment/notification
+    activate NC
+    NC->>MS: verifySignature($request)
+    activate MS
+    MS-->>NC: Signature Valid (SHA512 Match)
+    deactivate MS
+    NC->>MS: handleNotification($payload)
+    activate MS
+    MS->>M: $booking->update(['payment_status' => 'paid', 'status' => 'confirmed'])
+    M->>DB: UPDATE bookings SET payment_status = 'paid', status = 'confirmed'
+    MS-->>NC: Success
+    deactivate MS
+    NC-->>MT: HTTP 200 OK Response
+    deactivate NC
+```
+
+### Penjelasan Akademis:
+- **Tujuan**: Mengisiasi sesi Midtrans Snap dan memproses notifikasi webhook secara real-time.
+- **Participant**: Customer, Browser, PaymentController, MidtransService, Midtrans Snap API, PaymentNotificationController, Model Booking, dan Database.
+
+---
+
+## 3.3.3.9 Sequence Diagram: Kelola Mobil
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Admin as Aktor (Admin)
+    participant B as Browser
+    participant R as Route (web.php)
+    participant V as Request Validation
+    participant C as Admin\CarController
+    participant S as Storage (Public Disk)
+    participant M as Model Car
+    participant DB as Database
+
+    Admin->>B: Submit Form Data Mobil Baru / Edit
+    B->>R: POST /admin/cars
+    R->>V: Validate Car Form Inputs (Plate Unique, Price)
+    activate V
+    V-->>C: Validation Passed
+    deactivate V
+    activate C
+    opt Mengunggah Gambar Utama / Galeri
+        C->>S: Storage::disk('public')->put('cars', $file)
+        S-->>C: File Paths
+    end
+    C->>M: Car::create(carData)
+    activate M
+    M->>DB: INSERT INTO cars (...)
+    DB-->>M: Success Record ID
+    deactivate M
+    C-->>B: Redirect route('admin.cars.index') + Alert Sukses
+    deactivate C
+```
+
+### Penjelasan Akademis:
+- **Tujuan**: Menambah atau mengedit data spesifikasi armada mobil pada basis data.
+- **Participant**: Admin, Browser, Route, Request Validation, Admin\CarController, Storage, Model Car, dan Database.
+
+---
+
+## 3.3.3.10 Sequence Diagram: Kelola User / Driver
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Admin as Aktor (Admin)
+    participant B as Browser
+    participant R as Route (web.php)
+    participant C as Admin\UserController
+    participant MU as Model User
+    participant MD as Model Driver
+    participant DB as Database
+
+    Admin->>B: Submit Form Tambah User / Driver
+    B->>R: POST /admin/users
+    R->>C: store(Request $request)
+    activate C
+    C->>MU: User::create($userData)
+    activate MU
+    MU->>DB: INSERT INTO users (...)
+    DB-->>MU: New User ID
+    deactivate MU
+    
+    opt Role Selected == 'driver'
+        C->>MD: Driver::create(['user_id' => $id, 'license_number' => $sim])
+        activate MD
+        MD->>DB: INSERT INTO drivers (user_id, license_number, ...)
+        DB-->>MD: Success
+        deactivate MD
+    end
+    
+    C-->>B: Redirect route('admin.users.index') + Alert Sukses
+    deactivate C
+```
+
+### Penjelasan Akademis:
+- **Tujuan**: Mendaftarkan akun pengguna baru beserta profil driver jika role yang dipilih adalah pengemudi.
+- **Participant**: Admin, Browser, Route, Admin\UserController, Model User, Model Driver, dan Database.
+
+---
+
+## 3.3.3.11 Sequence Diagram: Kelola Booking
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Admin as Aktor (Admin)
+    participant B as Browser
+    participant R as Route (web.php)
+    participant C as Admin\BookingController
+    participant MB as Model Booking
+    participant MC as Model Car
+    participant MD as Model Driver
+    participant DB as Database
+
+    Admin->>B: Ubah Status Booking (misal: Ongoing / Completed)
+    B->>R: POST /admin/bookings/{id}/update-status
+    R->>C: updateStatus(Request $request, $id)
+    activate C
+    C->>MB: Booking::findOrFail($id)
+    MB->>DB: SELECT * FROM bookings WHERE id = ?
+    DB-->>MB: Booking Record
+    
+    C->>MB: $booking->update(['status' => $newStatus])
+    MB->>DB: UPDATE bookings SET status = ?
+    
+    alt Status Baru == 'completed' / 'cancelled'
+        C->>MB: $booking->releaseResources()
+        activate MB
+        MB->>MC: $car->update(['status' => 'available'])
+        MC->>DB: UPDATE cars SET status = 'available'
+        opt Booking Memiliki Driver
+            MB->>MD: $driver->update(['status' => 'available'])
+            MD->>DB: UPDATE drivers SET status = 'available'
         end
+        deactivate MB
     end
+    
+    C-->>B: Redirect Detail + Alert 'Status Diperbarui'
+    deactivate C
 ```
 
-> Mapping status Midtrans → internal: `settlement`/`capture(accept)` → `paid`+`confirmed`
-> hanya bila booking belum terminal. `pending`/`deny` tetap unpaid+pending bila booking masih pending.
-> `expire`/`cancel`/`refund` → `cancelled` + `releaseResources()`.
+### Penjelasan Akademis:
+- **Tujuan**: Memperbarui status siklus sewa dan merilis ketersediaan unit mobil dan driver saat transaksi selesai.
+- **Participant**: Admin, Browser, Route, Admin\BookingController, Model Booking, Model Car, Model Driver, dan Database.
 
-## 5. Driver Mulai Tugas & Upload Bukti Pengantaran
+---
+
+## 3.3.3.12 Sequence Diagram: Verifikasi Akun & Pembayaran
 
 ```mermaid
 sequenceDiagram
-    actor D as Driver
-    participant MW as auth + role:driver
-    participant TC as Driver\TaskController
-    participant Bk as Booking Model
-    participant Cr as Car Model
-    participant Dr as Driver Model
-    participant S as Storage (local/private)
+    autonumber
+    actor Admin as Aktor (Admin)
+    participant B as Browser
+    participant R as Route (web.php)
+    participant C as Admin\UserController / BookingController
+    participant MU as Model User
+    participant MB as Model Booking
+    participant DB as Database
 
-    D->>MW: POST /driver/tasks/{id}/start
-    MW->>TC: startTask(id)
-    TC->>Bk: where driver_id=Auth::id, status=confirmed ->findOrFail
-    Bk-->>TC: task
-    TC->>TC: guard pickupDateTime() <= now
-    alt belum jadwal pickup
-        TC-->>D: error 'Tugas belum memasuki jadwal penjemputan'
-    else sudah jadwal
-    TC->>Bk: update(status=ongoing)
-    TC->>Cr: car->update(status=rented)
-    TC->>Dr: driver->update(status=on_duty)
-    TC-->>D: 'Tugas dimulai'
+    Admin->>B: Klik 'Verifikasi SIM' atau 'Verifikasi Pembayaran'
+    B->>R: POST /admin/users/{id}/verify  ATAU  /admin/bookings/{id}/verify-payment
+    
+    alt Verifikasi Akun SIM
+        R->>C: verifyUser($id)
+        activate C
+        C->>MU: $user->update(['verification_status' => 'verified', 'verified_at' => now()])
+        MU->>DB: UPDATE users SET verification_status = 'verified', verified_at = NOW()
+        C-->>B: Redirect + Alert 'Akun Terverifikasi'
+        deactivate C
+    else Verifikasi Pembayaran Manual
+        R->>C: verifyPayment($id)
+        activate C
+        C->>MB: $booking->update(['payment_status' => 'paid', 'status' => 'confirmed'])
+        MB->>DB: UPDATE bookings SET payment_status = 'paid', status = 'confirmed'
+        C-->>B: Redirect + Alert 'Pembayaran Diverifikasi'
+        deactivate C
     end
-
-    D->>TC: POST /driver/tasks/{id}/complete (foto)
-    TC->>TC: validate(image, max 5MB)
-    TC->>Bk: where driver_id=Auth::id, status=ongoing ->findOrFail
-    TC->>S: store('delivery_proofs')
-    S-->>TC: path
-    opt ada bukti lama
-        TC->>S: delete(delivery_proof lama)
-    end
-    TC->>Bk: update(delivery_proof=path) [status tetap ongoing]
-    TC-->>D: 'Menunggu konfirmasi admin'
 ```
 
-## 6. Admin Tugaskan Driver
+### Penjelasan Akademis:
+- **Tujuan**: Menyetujui pengajuan verifikasi SIM customer dan memvalidasi pembayaran transfer manual.
+- **Participant**: Admin, Browser, Route, Admin\UserController / BookingController, Model User, Model Booking, dan Database.
+
+---
+
+## 3.3.3.13 Sequence Diagram: Tugaskan Driver
 
 ```mermaid
 sequenceDiagram
-    actor A as Admin
-    participant ABC as Admin\BookingController
-    participant Bk as Booking Model
-    participant Dr as Driver Model
+    autonumber
+    actor Admin as Aktor (Admin)
+    participant B as Browser
+    participant R as Route (web.php)
+    participant C as Admin\BookingController
+    participant MD as Model Driver
+    participant MB as Model Booking
+    participant DB as Database
 
-    A->>ABC: POST assign-driver (driver_id)
-    ABC->>ABC: validate(exists drivers.user_id)
-    ABC->>Bk: findOrFail(id)
-    alt status completed/cancelled
-        ABC-->>A: error 'tidak dapat ditugaskan'
-    else
-        opt sudah ada driver lama
-            ABC->>Dr: oldDriver->update(status=available)
-        end
-        ABC->>Bk: update(driver_id = baru)
-        ABC-->>A: 'Driver berhasil ditugaskan'
+    Admin->>B: Pilih Driver dari Dropdown & Klik 'Tugaskan'
+    B->>R: POST /admin/bookings/{id}/assign-driver
+    R->>C: assignDriver(Request $request, $id)
+    activate C
+    C->>MD: Driver::where('user_id', $driverId)->first()
+    C->>MB: Booking::checkDriverOverlap($driverId, $dates)
+    MB->>DB: SELECT COUNT(*) FROM bookings WHERE driver_id = ? AND overlap
+    DB-->>MB: Overlap Count (0)
+    
+    alt Driver Bentrok
+        C-->>B: Redirect Back with Error 'Driver Memiliki Tugas Lain'
+    else Driver Free
+        C->>MB: $booking->update(['driver_id' => $driverId])
+        MB->>DB: UPDATE bookings SET driver_id = ? WHERE id = ?
+        C-->>B: Redirect Detail + Alert 'Driver Berhasil Ditugaskan'
     end
+    deactivate C
 ```
 
-## 7. Customer Batalkan Booking
+### Penjelasan Akademis:
+- **Tujuan**: Menetapkan pengemudi yang bebas jadwal pada transaksi booking.
+- **Participant**: Admin, Browser, Route, Admin\BookingController, Model Driver, Model Booking, dan Database.
+
+---
+
+## 3.3.3.14 Sequence Diagram: Lihat & Cetak Laporan
 
 ```mermaid
 sequenceDiagram
-    actor C as Customer
-    participant CBC as Customer\BookingController
-    participant Bk as Booking Model
+    autonumber
+    actor Admin as Aktor (Admin)
+    participant B as Browser
+    participant R as Route (web.php)
+    participant C as Admin\ReportController
+    participant MB as Model Booking
+    participant DB as Database
 
-    C->>CBC: POST /customer/bookings/{id}/cancel
-    CBC->>Bk: where user_id=Auth::id ->findOrFail(id)
-    alt status != pending
-        CBC-->>C: error 'Hanya pending yang bisa dibatalkan'
-    else status == pending
-        CBC->>Bk: update(status=cancelled)
-        CBC-->>C: redirect index 'Booking dibatalkan'
+    Admin->>B: Atur Filter & Pilihan Sorting (start_date, status, sort_by)
+    B->>R: GET /admin/reports?start_date=...&sort_by=total_price&sort_order=desc
+    R->>C: index(Request $request)
+    activate C
+    C->>MB: Booking::query()->whereFilters()->orderBy($sortBy, $sortOrder)->get()
+    MB->>DB: SELECT * FROM bookings WHERE ... ORDER BY total_price DESC
+    DB-->>MB: Collection Data Transaksi Ter-sortir
+    C->>C: Calculate Filtered Total Revenue & Stats
+    C-->>B: Render View admin.reports (Tabel & Summary Ter-filter)
+    deactivate C
+
+    opt Admin Klik 'Cetak Laporan'
+        Admin->>B: Menekan Tombol 'Cetak Laporan'
+        B->>R: GET /admin/reports?start_date=...&print=1
+        R->>C: index(Request $request)
+        activate C
+        C-->>B: Render View admin.reports_print (Halaman Khusus Cetak)
+        deactivate C
+        B->>B: Execute window.print() (Pop-up Dialog Cetak Browser)
     end
 ```
+
+### Penjelasan Akademis:
+- **Tujuan**: Memproses pengurutan data transaksi (*sorting*) dan menghasilkan pratinjau cetak laporan resmi.
+- **Participant**: Admin, Browser, Route (`web.php`), Admin\ReportController, Model Booking, dan Database.
+- **Kondisi Awal**: Admin berada di halaman laporan dengan filter dan pilihan sorting yang telah ditentukan.
+- **Alur Pesan**: Controller memproses parameter kriteria filter dan kolom pengurutan (`sort_by` & `sort_order`), mengeksekusi kueri ter-sortir pada Model Booking, dan menyajikan data. Saat opsi cetak dipicu, controller merender tampilan cetak khusus (`admin.reports_print`) dan memicu dialog cetak browser (`window.print()`).
+- **Kondisi Akhir**: Dokumen laporan resmi berhasil dicetak atau disimpan sebagai berkas PDF.
+
+---
+
+## 3.3.3.15 Sequence Diagram: Kelola Tugas & Pengantaran
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Driver as Aktor (Driver)
+    participant B as Browser
+    participant R as Route (web.php)
+    participant C as Driver\TaskController
+    participant MB as Model Booking
+    participant MC as Model Car
+    participant MD as Model Driver
+    participant DB as Database
+
+    Driver->>B: Klik 'Mulai Penjemputan' pada Detail Tugas
+    B->>R: POST /driver/tasks/{id}/start
+    R->>C: startTask($id)
+    activate C
+    C->>MB: Booking::findOrFail($id)
+    C->>C: Check pickup_time <= now()
+    
+    alt Belum Jam Penjemputan
+        C-->>B: Redirect Back with Error 'Belum Waktu Penjemputan'
+    else Waktu Sesuai
+        C->>MB: $booking->update(['status' => 'ongoing'])
+        MB->>DB: UPDATE bookings SET status = 'ongoing'
+        C->>MC: $car->update(['status' => 'rented'])
+        MC->>DB: UPDATE cars SET status = 'rented'
+        C->>MD: $driver->update(['status' => 'on_duty'])
+        MD->>DB: UPDATE drivers SET status = 'on_duty'
+        C-->>B: Redirect Detail + Alert 'Tugas Berhasil Dimulai'
+    end
+    deactivate C
+```
+
+### Penjelasan Akademis:
+- **Tujuan**: Memulai penjemputan armada dan mengonversi status operasional mobil menjadi `rented`.
+- **Participant**: Driver, Browser, Route, Driver\TaskController, Model Booking, Model Car, Model Driver, dan Database.
+
+---
+
+## 3.3.3.16 Sequence Diagram: Lihat Riwayat Tugas
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Driver as Aktor (Driver)
+    participant B as Browser
+    participant R as Route (web.php)
+    participant C as Driver\TaskController
+    participant MB as Model Booking
+    participant DB as Database
+
+    Driver->>B: Akses Menu Riwayat Tugas
+    B->>R: GET /driver/tasks/history
+    R->>C: history()
+    activate C
+    C->>MB: Booking::where('driver_id', Auth::id())->where('status', 'completed')->get()
+    MB->>DB: SELECT * FROM bookings WHERE driver_id = ? AND status = 'completed'
+    DB-->>MB: Collection Riwayat Tugas Completed
+    C-->>B: Render View driver.tasks.history
+    deactivate C
+```
+
+### Penjelasan Akademis:
+- **Tujuan**: Menampilkan arsip transaksi sewa yang telah sukses dituntaskan oleh driver.
+- **Participant**: Driver, Browser, Route, Driver\TaskController, Model Booking, dan Database.
+
+---
+
+## 3.3.3.17 Sequence Diagram: Upload Bukti Pengantaran
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Driver as Aktor (Driver)
+    participant B as Browser
+    participant R as Route (web.php)
+    participant C as Driver\TaskController
+    participant S as Storage (Disk Private)
+    participant MB as Model Booking
+    participant DB as Database
+
+    Driver->>B: Unggah Foto Serah Terima / Bukti Pengantaran
+    B->>R: POST /driver/tasks/{id}/complete
+    R->>C: completeTask(Request $request, $id)
+    activate C
+    C->>C: Validate Image File (max 5MB)
+    C->>S: Storage::disk('private')->put('delivery_proofs', $file)
+    activate S
+    S-->>C: Returned Path ($path)
+    deactivate S
+    C->>MB: $booking->update(['delivery_proof' => $path])
+    MB->>DB: UPDATE bookings SET delivery_proof = ? WHERE id = ?
+    DB-->>MB: Success
+    C-->>B: Redirect Detail + Alert 'Bukti Pengantaran Diunggah'
+    deactivate C
+```
+
+### Penjelasan Akademis:
+- **Tujuan**: Merekam foto bukti fisik pengantaran kendaraan ke direktori privat server.
+- **Participant**: Driver, Browser, Route, Driver\TaskController, Storage, Model Booking, dan Database.
+
+---
+
+## 3.3.3.18 Sequence Diagram: Logout
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor User as Aktor (Customer/Admin/Driver)
+    participant B as Browser
+    participant R as Route (web.php)
+    participant C as AuthController
+    participant Auth as Authentication (Auth Facade)
+    participant S as Session
+
+    User->>B: Klik Tombol 'Keluar' / Logout
+    B->>R: POST /logout (CSRF Token)
+    R->>C: logout(Request $request)
+    activate C
+    C->>Auth: Auth::logout()
+    activate Auth
+    Auth-->>C: Sesi Otentikasi Dicabut
+    deactivate Auth
+    C->>S: $request->session()->invalidate()
+    C->>S: $request->session()->regenerateToken()
+    C-->>B: Redirect route('home') + Alert 'Anda telah keluar'
+    deactivate C
+```
+
+### Penjelasan Akademis:
+- **Tujuan**: Menggambarkan pencabutan otentikasi pengguna, penghancuran sesi, dan pengarahan kembali ke halaman publik.
+- **Participant**: User (Customer/Admin/Driver), Browser, Route, AuthController, Authentication Facade, dan Session.
+- **Kondisi Awal**: Pengguna terautentikasi mengirimkan permintaan logout via formulir POST.
+- **Alur Pesan**: Controller memanggil `Auth::logout()` untuk mencabut identitas pengguna, diikuti dengan `$request->session()->invalidate()` untuk membatalkan seluruh data sesi, serta `$request->session()->regenerateToken()` untuk memperbarui token CSRF demi keamanan aplikasi.
+- **Kondisi Akhir**: Sesi hancur dan pengguna diarahkan ke halaman beranda (`route('home')`).

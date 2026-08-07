@@ -17,7 +17,7 @@ class ForgotPasswordRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'email' => 'required|email',
+            'email' => 'required|email|exists:users,email',
         ];
     }
 
@@ -29,6 +29,7 @@ class ForgotPasswordRequest extends FormRequest
         return [
             'email.required' => 'Email harus diisi',
             'email.email' => 'Format email tidak valid',
+            'email.exists' => 'Email ini tidak terdaftar dalam sistem.',
         ];
     }
 }

@@ -6,15 +6,68 @@ use App\Http\Controllers\Controller;
 use App\Models\Booking;
 use App\Models\Car;
 use App\Models\User;
+use Illuminate\Http\Request;
 
 class ReportController extends Controller
 {
     /**
-     * Display reports and statistics page.
+     * Display reports and statistics page with filtering, sorting, and print preview.
      */
-    public function index()
+    public function index(Request $request)
     {
-        // Overall booking stats
+        // Filter & Sorting inputs
+        $startDate = $request->input('start_date');
+        $endDate = $request->input('end_date');
+        $status = $request->input('status');
+        $paymentStatus = $request->input('payment_status');
+        $sortBy = $request->input('sort_by', 'created_at');
+        $sortOrder = $request->input('sort_order', 'desc');
+
+        // Query for filtered bookings list
+        $query = Booking::with(['user', 'car', 'driver']);
+
+        if ($startDate) {
+            $query->whereDate('created_at', '>=', $startDate);
+        }
+        if ($endDate) {
+            $query->whereDate('created_at', '<=', $endDate);
+        }
+        if ($status) {
+            $query->where('status', $status);
+        }
+        if ($paymentStatus) {
+            $query->where('payment_status', $paymentStatus);
+        }
+
+        // Allowed sorting columns
+        $allowedSorts = ['created_at', 'total_price', 'start_date', 'end_date', 'id'];
+        if (!in_array($sortBy, $allowedSorts)) {
+            $sortBy = 'created_at';
+        }
+        $sortOrder = strtolower($sortOrder) === 'asc' ? 'asc' : 'desc';
+
+        $filteredBookings = (clone $query)->orderBy($sortBy, $sortOrder)->get();
+
+        // Print Mode View (Halaman Khusus Cetak Laporan)
+        if ($request->has('print')) {
+            $filteredTotalRevenue = (clone $query)
+                ->where('payment_status', 'paid')
+                ->where('status', '!=', 'cancelled')
+                ->sum('total_price');
+
+            return view('admin.reports_print', compact(
+                'filteredBookings',
+                'filteredTotalRevenue',
+                'startDate',
+                'endDate',
+                'status',
+                'paymentStatus',
+                'sortBy',
+                'sortOrder'
+            ));
+        }
+
+        // Overall stats
         $totalBookings = Booking::count();
         $completedBookings = Booking::where('status', 'completed')->count();
         $cancelledBookings = Booking::where('status', 'cancelled')->count();
@@ -22,12 +75,17 @@ class ReportController extends Controller
         $confirmedBookings = Booking::where('status', 'confirmed')->count();
         $ongoingBookings = Booking::where('status', 'ongoing')->count();
 
-        // Revenue stats — booking yang dibatalkan dikecualikan (uang di-refund).
+        // Revenue stats
         $totalRevenue = Booking::where('payment_status', 'paid')
             ->where('status', '!=', 'cancelled')
             ->sum('total_price');
         $monthRevenue = Booking::whereMonth('created_at', date('m'))
             ->whereYear('created_at', date('Y'))
+            ->where('payment_status', 'paid')
+            ->where('status', '!=', 'cancelled')
+            ->sum('total_price');
+
+        $filteredTotalRevenue = (clone $query)
             ->where('payment_status', 'paid')
             ->where('status', '!=', 'cancelled')
             ->sum('total_price');
@@ -69,11 +127,19 @@ class ReportController extends Controller
             'ongoingBookings',
             'totalRevenue',
             'monthRevenue',
+            'filteredTotalRevenue',
             'totalCars',
             'totalCustomers',
             'totalDrivers',
             'monthlyStats',
-            'topCars'
+            'topCars',
+            'filteredBookings',
+            'startDate',
+            'endDate',
+            'status',
+            'paymentStatus',
+            'sortBy',
+            'sortOrder'
         ));
     }
 }

@@ -1,175 +1,132 @@
-# Struktur Tabel
+# Struktur Detail Tabel Basis Data
 
-Struktur detail setiap tabel berdasarkan file migration. Tipe data, nullability,
-nilai default, dan constraint diambil 100% sesuai definisi `Schema::create` /
-`Schema::table`.
+Struktur detail setiap tabel domain pada aplikasi **Prasetya Rent Car** disusun berdasarkan file migration dan skema basis data terkini. Tipe data, panjang kolom (*length*), nullability, nilai default, dan constraint diambil 100% dari definisi `Schema::create` dan `Schema::table`.
 
-## Tabel `users`
+---
 
-| Kolom | Tipe | Null | Default | Keterangan |
-|-------|------|------|---------|------------|
-| id | bigint UNSIGNED | TIDAK | auto | Primary Key |
-| name | varchar(255) | TIDAK | — | Nama lengkap |
-| email | varchar(255) | TIDAK | — | **UNIQUE** |
-| email_verified_at | timestamp | YA | NULL | — |
-| password | varchar(255) | TIDAK | — | Hashed (cast `hashed`) |
-| role | enum | TIDAK | `customer` | `admin` \| `customer` \| `driver` |
-| verification_status | enum | TIDAK | `unverified` | `unverified` \| `pending` \| `verified` |
-| phone | varchar(255) | YA | NULL | — |
-| whatsapp_number | varchar(20) | YA | NULL | Ditambahkan via migration |
-| avatar | varchar(255) | YA | NULL | Path foto profil |
-| sim_photo | varchar(255) | YA | NULL | Path foto SIM (verifikasi) |
-| verified_at | timestamp | YA | NULL | Waktu diverifikasi admin |
-| remember_token | varchar(100) | YA | NULL | — |
-| created_at / updated_at | timestamp | YA | NULL | — |
+## 1. Tabel `users`
 
-## Tabel `cars`
+Tabel `users` berfungsi menyimpan data akun seluruh pengguna aplikasi (Admin, Customer, dan Driver) beserta status verifikasi akun.
 
-| Kolom | Tipe | Null | Default | Keterangan |
-|-------|------|------|---------|------------|
-| id | bigint UNSIGNED | TIDAK | auto | Primary Key |
-| name | varchar(255) | TIDAK | — | Nama mobil |
-| brand | varchar(255) | TIDAK | — | Merek |
-| type | varchar(255) | TIDAK | — | Jenis (SUV, MPV, dll) |
-| year | year | TIDAK | — | Tahun produksi |
-| color | varchar(255) | TIDAK | — | Warna |
-| plate_number | varchar(255) | TIDAK | — | **UNIQUE** — plat nomor |
-| price_per_day | decimal(10,2) | TIDAK | — | Harga sewa/hari |
-| status | enum | TIDAK | `available` | `available` \| `rented` \| `maintenance` |
-| image | varchar(255) | YA | NULL | Foto utama |
-| gallery | text | YA | NULL | JSON array (cast `array`) |
-| seats | int | TIDAK | — | Jumlah kursi |
-| luggage_capacity | smallint UNSIGNED | YA | NULL | Kapasitas bagasi |
-| transmission | enum | YA | NULL | `Manual` \| `Automatic` \| `CVT` |
-| fuel | enum | YA | NULL | `Bensin` \| `Diesel` \| `Hybrid` \| `Listrik` |
-| fuel_capacity | smallint UNSIGNED | YA | NULL | Kapasitas bensin dalam liter |
-| description | text | YA | NULL | Deskripsi |
-| created_at / updated_at | timestamp | YA | NULL | — |
+| Nama Kolom | Tipe Data | Panjang / Format | Nullable | Default Value | Constraint / Key | Keterangan Akademis |
+|---|---|---|---|---|---|---|
+| `id` | bigint unsigned | — | **TIDAK** | *Auto Increment* | **Primary Key** | Identitas unik pengguna |
+| `name` | varchar | 100 | **TIDAK** | — | — | Nama lengkap pengguna |
+| `email` | varchar | 150 | **TIDAK** | — | **UNIQUE** | Email untuk login & notifikasi |
+| `email_verified_at` | timestamp | — | **YA** | `NULL` | — | Waktu verifikasi email bawaan Laravel |
+| `password` | varchar | 255 | **TIDAK** | — | — | Password ter-hash (Bcrypt/Argon2) |
+| `role` | enum | `admin`, `customer`, `driver` | **TIDAK** | `customer` | — | Peran pengguna dalam sistem |
+| `verification_status` | enum | `unverified`, `pending`, `verified` | **TIDAK** | `unverified` | — | Status verifikasi identitas |
+| `phone` | varchar | 20 | **YA** | `NULL` | — | Nomor telepon utama |
+| `whatsapp_number` | varchar | 20 | **YA** | `NULL` | — | Nomor WhatsApp untuk kontak |
+| `avatar` | varchar | 255 | **YA** | `NULL` | — | Path file foto profil |
+| `sim_photo` | varchar | 255 | **YA** | `NULL` | — | Path file foto SIM untuk verifikasi |
+| `verified_at` | timestamp | — | **YA** | `NULL` | — | Waktu akun diverifikasi oleh admin |
+| `remember_token` | varchar | 100 | **YA** | `NULL` | — | Token "Remember Me" |
+| `created_at` | timestamp | — | **YA** | `NULL` | — | Waktu pendaftaran akun |
+| `updated_at` | timestamp | — | **YA** | `NULL` | — | Waktu pembaruan akun terakhir |
 
-> `transmission` & `fuel` awalnya `string` bebas, diubah menjadi **enum** (migration
-> `2026_06_22_120200`) agar nilainya konsisten. Tetap nullable untuk menampung baris lama.
+---
 
-## Tabel `drivers`
+## 2. Tabel `cars`
 
-| Kolom | Tipe | Null | Default | Keterangan |
-|-------|------|------|---------|------------|
-| id | bigint UNSIGNED | TIDAK | auto | Primary Key |
-| user_id | bigint UNSIGNED | TIDAK | — | **FK** → `users.id` (cascade) |
-| license_number | varchar(255) | TIDAK | — | **UNIQUE** — nomor SIM |
-| status | enum | TIDAK | `available` | `available` \| `on_duty` |
-| created_at / updated_at | timestamp | YA | NULL | — |
+Tabel `cars` menyimpan katalog kendaraan/mobil yang disewakan beserta spesifikasi fisik, kapasitas, dan status operasionalnya.
 
-## Tabel `bookings`
+| Nama Kolom | Tipe Data | Panjang / Format | Nullable | Default Value | Constraint / Key | Keterangan Akademis |
+|---|---|---|---|---|---|---|
+| `id` | bigint unsigned | — | **TIDAK** | *Auto Increment* | **Primary Key** | Identitas unik kendaraan |
+| `name` | varchar | 100 | **TIDAK** | — | — | Nama/seri mobil |
+| `brand` | varchar | 50 | **TIDAK** | — | — | Merek kendaraan (Toyota, Honda, dll) |
+| `type` | varchar | 30 | **TIDAK** | — | — | Tipe kendaraan (SUV, MPV, Sedan) |
+| `year` | year | 4 | **TIDAK** | — | — | Tahun pembuatan kendaraan |
+| `color` | varchar | 30 | **TIDAK** | — | — | Warna kendaraan |
+| `plate_number` | varchar | 15 | **TIDAK** | — | **UNIQUE** | Nomor polisi kendaraan |
+| `price_per_day` | decimal | 10,2 | **TIDAK** | — | — | Harga sewa per hari (Rp) |
+| `status` | enum | `available`, `rented`, `maintenance` | **TIDAK** | `available` | — | Status operasional kendaraan |
+| `image` | varchar | 255 | **YA** | `NULL` | — | Path foto utama kendaraan |
+| `gallery` | text | — | **YA** | `NULL` | — | JSON array path foto galeri |
+| `seats` | int | — | **TIDAK** | — | — | Kapasitas tempat duduk (kursi) |
+| `luggage_capacity` | smallint unsigned | — | **YA** | `NULL` | — | Kapasitas bagasi kendaraan |
+| `transmission` | enum | `Manual`, `Automatic`, `CVT` | **YA** | `NULL` | — | Jenis transmisi kendaraan |
+| `fuel` | enum | `Bensin`, `Diesel`, `Hybrid`, `Listrik` | **YA** | `NULL` | — | Jenis bahan bakar |
+| `fuel_capacity` | smallint unsigned | — | **YA** | `NULL` | — | Kapasitas tangki bensin (Liter) |
+| `description` | text | — | **YA** | `NULL` | — | Deskripsi lengkap kendaraan |
+| `created_at` | timestamp | — | **YA** | `NULL` | — | Waktu penginputan kendaraan |
+| `updated_at` | timestamp | — | **YA** | `NULL` | — | Waktu pembaruan kendaraan terakhir |
 
-| Kolom | Tipe | Null | Default | Keterangan |
-|-------|------|------|---------|------------|
-| id | bigint UNSIGNED | TIDAK | auto | Primary Key |
-| order_id | varchar(255) | YA | NULL | **UNIQUE** — order id Midtrans (`BOOKING-{id}-{ts}-{rand}`) |
-| snap_token | varchar(255) | YA | NULL | Token Snap Midtrans |
-| user_id | bigint UNSIGNED | TIDAK | — | **FK** → `users.id` (**restrict**) — pemesan |
-| car_id | bigint UNSIGNED | TIDAK | — | **FK** → `cars.id` (**restrict**) |
-| driver_id | bigint UNSIGNED | YA | NULL | **FK** → `users.id` (set null) — driver |
-| driver_type | varchar(255) | YA | NULL | Jenis tarif driver: `dalam_kota` / `luar_kota` |
-| driver_fee | decimal(10,2) | TIDAK | `0` | Total biaya driver untuk booking |
-| start_date | date | TIDAK | — | Tanggal mulai sewa |
-| pickup_time | time | YA | NULL | Jam penjemputan |
-| end_date | date | TIDAK | — | Tanggal selesai sewa |
-| return_time | time | YA | NULL | Jam pengembalian |
-| total_days | int | TIDAK | — | Total hari (ceil jam/24) |
-| total_price | decimal(10,2) | TIDAK | — | `(total_days × price_per_day) + driver_fee` |
-| pickup_location | varchar(255) | TIDAK | — | Lokasi penjemputan |
-| pickup_lat | decimal(10,7) | YA | NULL | Koordinat lat penjemputan |
-| pickup_lng | decimal(10,7) | YA | NULL | Koordinat lng penjemputan |
-| dropoff_location | varchar(255) | TIDAK | — | Lokasi pengantaran |
-| dropoff_lat | decimal(10,7) | YA | NULL | Koordinat lat pengantaran |
-| dropoff_lng | decimal(10,7) | YA | NULL | Koordinat lng pengantaran |
-| status | enum | TIDAK | `pending` | `pending` \| `confirmed` \| `ongoing` \| `completed` \| `cancelled` |
-| payment_status | enum | TIDAK | `unpaid` | `unpaid` \| `paid` |
-| payment_proof | varchar(255) | YA | NULL | Bukti transfer manual |
-| payment_proof_uploaded_at | timestamp | YA | NULL | Waktu bukti manual masuk review admin |
-| payment_window_started_at | timestamp | YA | NULL | Awal countdown pembayaran |
-| delivery_proof | varchar(255) | YA | NULL | Bukti pengantaran (oleh driver) |
-| payment_type | varchar(255) | YA | NULL | Tipe pembayaran Midtrans (bank_transfer, gopay, qris) |
-| payment_channel | varchar(255) | YA | NULL | Channel (bca, bni, gopay, qris) |
-| transaction_status | varchar(255) | YA | NULL | Status transaksi dari Midtrans |
-| transaction_time | timestamp | YA | NULL | Waktu transaksi di Midtrans |
-| settlement_time | timestamp | YA | NULL | Waktu settlement (pembayaran selesai) |
-| gross_amount | decimal(10,2) | YA | NULL | Gross amount diterima Midtrans (rekonsiliasi) |
-| midtrans_response | json | YA | NULL | Raw JSON callback Midtrans (audit) |
-| notes | text | YA | NULL | Catatan |
-| created_at / updated_at | timestamp | YA | NULL | — |
+---
 
-### Index pada `bookings`
+## 3. Tabel `drivers`
 
-Untuk mempercepat pengecekan bentrok (overlap) & filter daftar booking
-(migration `2026_06_21_130000` & `2026_06_22_120100`):
+Tabel `drivers` menyimpan profil pengemudi yang terhubung secara 1:1 dengan akun pengguna yang memiliki peran `driver`.
 
-| Nama Index | Kolom |
-|------------|-------|
-| `bookings_car_status_index` | `car_id`, `status` |
-| `bookings_driver_status_index` | `driver_id`, `status` |
-| `bookings_status_index` | `status` |
-| `bookings_payment_status_index` | `payment_status` |
-| `bookings_car_dates_index` | `car_id`, `start_date`, `end_date` |
-| `bookings_driver_dates_index` | `driver_id`, `start_date`, `end_date` |
-| `bookings_created_at_index` | `created_at` |
+| Nama Kolom | Tipe Data | Panjang / Format | Nullable | Default Value | Constraint / Key | Keterangan Akademis |
+|---|---|---|---|---|---|---|
+| `id` | bigint unsigned | — | **TIDAK** | *Auto Increment* | **Primary Key** | Identitas unik driver |
+| `user_id` | bigint unsigned | — | **TIDAK** | — | **Foreign Key** | Referensi ke `users.id` (`CASCADE`) |
+| `license_number` | varchar | 30 | **TIDAK** | — | **UNIQUE** | Nomor SIM pengemudi |
+| `status` | enum | `available`, `on_duty` | **TIDAK** | `available` | — | Status tugas driver |
+| `created_at` | timestamp | — | **YA** | `NULL` | — | Waktu pendaftaran driver |
+| `updated_at` | timestamp | — | **YA** | `NULL` | — | Waktu pembaruan driver terakhir |
 
-> Auto-expire memakai `COALESCE(payment_window_started_at, created_at)` dan hanya berlaku
-> untuk booking `pending` + `unpaid` tanpa `payment_proof_uploaded_at`.
+---
 
-> Catatan: tabel `reviews` sudah **dihapus** dari skema (migration
-> `2026_06_21_140000_drop_reviews_table`).
+## 4. Tabel `bookings`
 
-## Tabel Pendukung Framework
+Tabel `bookings` menyimpan transaksi penyewaan kendaraan, rincian biaya, jadwal, lokasi, status transaksi, serta data pembayaran (Midtrans & Transfer Manual).
 
-| Tabel | Fungsi |
-|-------|--------|
-| `password_reset_tokens` | Token reset password (PK: `email`) |
-| `sessions` | Penyimpanan session (`user_id`, `ip_address`, `payload`, dll) |
-| `cache`, `cache_locks` | Cache database driver |
-| `jobs`, `job_batches`, `failed_jobs` | Antrian (queue) |
+| Nama Kolom | Tipe Data | Panjang / Format | Nullable | Default Value | Constraint / Key | Keterangan Akademis |
+|---|---|---|---|---|---|---|
+| `id` | bigint unsigned | — | **TIDAK** | *Auto Increment* | **Primary Key** | Identitas unik transaksi booking |
+| `order_id` | varchar | 100 | **YA** | `NULL` | **UNIQUE** | Order ID unik Payment Gateway |
+| `snap_token` | varchar | 255 | **YA** | `NULL` | — | Token Snap Midtrans |
+| `user_id` | bigint unsigned | — | **TIDAK** | — | **Foreign Key** | Pemesan → `users.id` (`RESTRICT`) |
+| `car_id` | bigint unsigned | — | **TIDAK** | — | **Foreign Key** | Mobil → `cars.id` (`RESTRICT`) |
+| `driver_id` | bigint unsigned | — | **YA** | `NULL` | **Foreign Key** | Driver → `users.id` (`SET NULL`) |
+| `driver_type` | varchar | 30 | **YA** | `NULL` | — | Tarif driver (`dalam_kota`/`luar_kota`) |
+| `driver_fee` | decimal | 10,2 | **TIDAK** | `0.00` | — | Total biaya jasa driver |
+| `start_date` | date | — | **TIDAK** | — | **Index** | Tanggal mulai sewa |
+| `pickup_time` | time | — | **YA** | `NULL` | — | Jam penjemputan |
+| `end_date` | date | — | **TIDAK** | — | **Index** | Tanggal selesai sewa |
+| `return_time` | time | — | **YA** | `NULL` | — | Jam pengembalian |
+| `total_days` | int | — | **TIDAK** | — | — | Total durasi hari sewa |
+| `total_price` | decimal | 10,2 | **TIDAK** | — | — | Total harga transaksi sewa (Rp) |
+| `pickup_location` | varchar | 255 | **TIDAK** | — | — | Alamat penjemputan |
+| `pickup_lat` | decimal | 10,7 | **YA** | `NULL` | — | Koordinat latitude penjemputan |
+| `pickup_lng` | decimal | 10,7 | **YA** | `NULL` | — | Koordinat longitude penjemputan |
+| `dropoff_location` | varchar | 255 | **TIDAK** | — | — | Alamat pengantaran/pengembalian |
+| `dropoff_lat` | decimal | 10,7 | **YA** | `NULL` | — | Koordinat latitude pengantaran |
+| `dropoff_lng` | decimal | 10,7 | **YA** | `NULL` | — | Koordinat longitude pengantaran |
+| `status` | enum | `pending`, `confirmed`, `ongoing`, `completed`, `cancelled` | **TIDAK** | `pending` | **Index** | Status progres transaksi booking |
+| `payment_status` | enum | `unpaid`, `paid` | **TIDAK** | `unpaid` | **Index** | Status pelunasan pembayaran |
+| `payment_proof` | varchar | 255 | **YA** | `NULL` | — | Path berkas bukti transfer manual |
+| `payment_proof_uploaded_at` | timestamp | — | **YA** | `NULL` | — | Waktu upload bukti transfer manual |
+| `payment_window_started_at` | timestamp | — | **YA** | `NULL` | — | Awal hitung mundur batas bayar |
+| `delivery_proof` | varchar | 255 | **YA** | `NULL` | — | Path bukti pengantaran dari driver |
+| `payment_type` | varchar | 30 | **YA** | `NULL` | — | Metode bayar (`bank_transfer`, `qris`) |
+| `payment_channel` | varchar | 30 | **YA** | `NULL` | — | Bank/channel (`bca`, `bni`, `gopay`) |
+| `transaction_status` | varchar | 30 | **YA** | `NULL` | — | Status transaksi dari Midtrans |
+| `transaction_time` | timestamp | — | **YA** | `NULL` | — | Waktu transaksi dibuat di Midtrans |
+| `settlement_time` | timestamp | — | **YA** | `NULL` | — | Waktu pelunasan Midtrans |
+| `gross_amount` | decimal | 10,2 | **YA** | `NULL` | — | Jumlah nominal diterima Midtrans |
+| `midtrans_response` | json | — | **YA** | `NULL` | — | Raw JSON callback respons Midtrans |
+| `notes` | text | — | **YA** | `NULL` | — | Catatan khusus pesanan |
+| `payment_notification_sent_at` | timestamp | — | **YA** | `NULL` | — | Timestamp pengiriman notifikasi |
+| `created_at` | timestamp | — | **YA** | `NULL` | **Index** | Waktu pembuatan transaksi |
+| `updated_at` | timestamp | — | **YA** | `NULL` | — | Waktu pembaruan transaksi terakhir |
 
-## Diagram Status (State)
+---
 
-Perubahan nilai enum `status` yang dikelola sistem:
+## Indeks Berkelompok (*Composite Indexes*) Pada Tabel `bookings`
 
-```mermaid
-stateDiagram-v2
-    direction LR
-    state "Booking.status" as B {
-        [*] --> pending
-        pending --> confirmed : pembayaran lunas (Midtrans settlement / admin verifikasi)
-        pending --> cancelled : dibatalkan customer
-        pending --> cancelled : batas waktu pembayaran habis tanpa bukti review / Midtrans expire
-        pending --> pending : upload bukti manual (payment_proof_uploaded_at terisi)
-        confirmed --> ongoing : driver mulai tugas / admin set ongoing
-        ongoing --> completed : admin menyelesaikan
-        confirmed --> cancelled : admin batalkan
-        completed --> [*]
-        cancelled --> [*]
-    }
-```
+Untuk mengoptimalkan kinerja query pengecekan *schedule overlap* (bentrok tanggal) dan pencarian filter transaksi, berikut adalah daftar indeks yang diterapkan:
 
-```mermaid
-stateDiagram-v2
-    direction LR
-    state "User.verification_status" as V {
-        [*] --> unverified
-        unverified --> pending : customer submit (telepon + foto SIM)
-        pending --> verified : admin verifikasi
-        pending --> unverified : admin tolak
-        verified --> [*]
-    }
-```
-
-```mermaid
-stateDiagram-v2
-    direction LR
-    state "Car.status" as C {
-        [*] --> available
-        available --> rented : booking jadi ongoing
-        rented --> available : booking completed/cancelled
-        available --> maintenance : admin
-        maintenance --> available : admin
-    }
-```
+| Nama Indeks | Daftar Kolom | Tujuan Optimasi Akademis |
+|---|---|---|
+| `bookings_car_status_index` | `car_id`, `status` | Mempercepat pencarian status mobil per transaksi |
+| `bookings_driver_status_index` | `driver_id`, `status` | Mempercepat pencarian ketersediaan tugas driver |
+| `bookings_status_index` | `status` | Mempercepat filter daftar booking per status progres |
+| `bookings_payment_status_index` | `payment_status` | Mempercepat filter booking belum lunas / lunas |
+| `bookings_car_dates_index` | `car_id`, `start_date`, `end_date` | Mempercepat validasi ketersediaan tanggal mobil saat booking |
+| `bookings_driver_dates_index` | `driver_id`, `start_date`, `end_date` | Mempercepat validasi ketersediaan jadwal tugas driver |
+| `bookings_created_at_index` | `created_at` | Mempercepat sorting laporan dan hitung batas waktu pembayaran |

@@ -46,6 +46,7 @@ class Booking extends Model
         'transaction_status',
         'transaction_time',
         'settlement_time',
+        'payment_notification_sent_at',
         'gross_amount',
         'midtrans_response',
         'notes',
@@ -65,6 +66,7 @@ class Booking extends Model
             'payment_window_started_at' => 'datetime',
             'transaction_time' => 'datetime',
             'settlement_time' => 'datetime',
+            'payment_notification_sent_at' => 'datetime',
             'gross_amount' => 'decimal:2',
             'midtrans_response' => 'array',
         ];

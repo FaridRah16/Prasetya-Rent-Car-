@@ -36,17 +36,17 @@ class BookingController extends Controller
     public function create(Request $request)
     {
         // Wajib terverifikasi sebelum memesan
-        if (! Auth::user()->isVerified()) {
+        if (!Auth::user()->isVerified()) {
             return redirect()->route('customer.profile.edit')
                 ->with('error', 'Selesaikan verifikasi akun (nomor telepon & foto SIM) dan tunggu konfirmasi admin sebelum melakukan pemesanan.');
         }
 
         $selectedCarId = $request->input('car_id');
-        
+
         // Mobil yang bisa dipesan: tersedia & sedang disewa (untuk tanggal lain).
         // Mobil 'maintenance' dikecualikan. Bentrok tanggal divalidasi saat store().
         $cars = Car::whereIn('status', ['available', 'rented'])->get();
-        
+
         // Tampilkan semua driver; ketersediaan untuk tanggal yang dipilih
         // divalidasi saat store() lewat pengecekan bentrok jadwal (overlap).
         $drivers = Driver::with('user')->get();
@@ -60,7 +60,7 @@ class BookingController extends Controller
     public function store(StoreBookingRequest $request)
     {
         // Wajib terverifikasi sebelum memesan (gating sisi server)
-        if (! Auth::user()->isVerified()) {
+        if (!Auth::user()->isVerified()) {
             return redirect()->route('customer.profile.edit')
                 ->with('error', 'Selesaikan verifikasi akun (nomor telepon & foto SIM) dan tunggu konfirmasi admin sebelum melakukan pemesanan.');
         }
@@ -85,7 +85,8 @@ class BookingController extends Controller
         // Contoh: 16 10:00 → 17 14:00 = 28 jam = 2 hari
         $totalHours = $pickupDateTime->diffInHours($returnDateTime);
         $totalDays = (int) ceil($totalHours / 24);
-        if ($totalDays < 1) $totalDays = 1;
+        if ($totalDays < 1)
+            $totalDays = 1;
 
         // Tarif tambahan driver (per hari) — hanya bila customer memakai driver.
         // Jenis 'dalam_kota'/'luar_kota' menentukan tarif dari config business.
@@ -123,10 +124,10 @@ class BookingController extends Controller
                         "CONCAT(start_date, ' ', COALESCE(pickup_time, '00:00:00')) < ?",
                         [$returnDateTime->format('Y-m-d H:i:s')]
                     )
-                    ->whereRaw(
-                        "CONCAT(end_date, ' ', COALESCE(return_time, '00:00:00')) > ?",
-                        [$pickupDateTime->format('Y-m-d H:i:s')]
-                    );
+                        ->whereRaw(
+                            "CONCAT(end_date, ' ', COALESCE(return_time, '00:00:00')) > ?",
+                            [$pickupDateTime->format('Y-m-d H:i:s')]
+                        );
                 })
                 ->lockForUpdate()
                 ->exists();
@@ -147,10 +148,10 @@ class BookingController extends Controller
                             "CONCAT(start_date, ' ', COALESCE(pickup_time, '00:00:00')) < ?",
                             [$returnDateTime->format('Y-m-d H:i:s')]
                         )
-                        ->whereRaw(
-                            "CONCAT(end_date, ' ', COALESCE(return_time, '00:00:00')) > ?",
-                            [$pickupDateTime->format('Y-m-d H:i:s')]
-                        );
+                            ->whereRaw(
+                                "CONCAT(end_date, ' ', COALESCE(return_time, '00:00:00')) > ?",
+                                [$pickupDateTime->format('Y-m-d H:i:s')]
+                            );
                     })
                     ->lockForUpdate()
                     ->exists();

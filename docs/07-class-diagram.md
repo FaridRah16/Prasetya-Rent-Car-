@@ -1,10 +1,10 @@
-# Class Diagram
+# 3.3.4 Class Diagram
 
-Class diagram menampilkan struktur kelas aplikasi: **Model Eloquent** (beserta atribut,
-relasi, dan method bisnis), **Controller**, dan **Service**. Atribut dan method diambil
-100% sesuai kode pada `app/Models`, `app/Http/Controllers`, dan `app/Services`.
+Class Diagram menggambarkan struktur statis sistem yang terdiri dari kelas-kelas aplikasi (**Model Eloquent**, **Controller**, **Service**, dan **Middleware**), beserta atribut, method, tipe visibilitas, hubungan asosiasi, serta pewarisan (*inheritance*).
 
-## 1. Model (Domain)
+---
+
+## 1. Class Diagram Model (Domain Entity)
 
 ```mermaid
 classDiagram
@@ -127,20 +127,20 @@ classDiagram
         +getPaymentProofUrlAttribute() string
     }
 
-    User "1" --> "0..*" Booking : user_id
-    User "1" --> "0..1" Driver : user_id
-    User "1" --> "0..*" Booking : driver_id
-    Car "1" --> "0..*" Booking : car_id
-    Driver "*" --> "1" User : belongsTo
+    User "1" --> "0..*" Booking : user_id (pemesan)
+    User "1" --> "0..1" Driver : user_id (profil)
+    User "1" --> "0..*" Booking : driver_id (tugas driver)
+    Car "1" --> "0..*" Booking : car_id (mobil disewa)
+    Driver "*" --> "1" User : user_id (belongsTo)
 ```
 
-> Fitur **Review** sudah dihapus — class `Review` beserta relasinya tidak lagi ada.
+---
 
-## 2. Controller
+## 2. Class Diagram Controller & Hierarchy
 
 ```mermaid
 classDiagram
-    class Controller {
+    class BaseController {
         <<abstract>>
     }
 
@@ -156,30 +156,6 @@ classDiagram
         +resetPassword(Request)
     }
 
-    class PublicCarController {
-        +index(Request)
-        +show(id)
-    }
-
-    class SecureFileController {
-        +sim(id) StreamedResponse
-        +payment(id) StreamedResponse
-        +delivery(id) StreamedResponse
-    }
-
-    class AdminDashboardController {
-        +index()
-    }
-    class AdminCarController {
-        +index(Request)
-        +create()
-        +store(Request)
-        +show(id)
-        +edit(id)
-        +update(Request, id)
-        +destroy(id)
-        +toggleStatus(id)
-    }
     class AdminBookingController {
         +index(Request)
         +show(id)
@@ -188,24 +164,7 @@ classDiagram
         +verifyPayment(id)
         +rejectPayment(Request, id)
     }
-    class AdminUserController {
-        +index(Request)
-        +create()
-        +store(Request)
-        +show(id)
-        +edit(id)
-        +update(Request, id)
-        +destroy(id)
-        +verifyUser(id)
-        +rejectVerification(id)
-    }
-    class AdminReportController {
-        +index()
-    }
 
-    class CustomerDashboardController {
-        +index()
-    }
     class CustomerBookingController {
         +index()
         +create(Request)
@@ -214,6 +173,7 @@ classDiagram
         +uploadPayment(Request, id)
         +cancel(id)
     }
+
     class CustomerPaymentController {
         +show(bookingId)
         +regenerateToken(bookingId)
@@ -222,22 +182,7 @@ classDiagram
         +error(Request, bookingId)
         +checkStatus(bookingId)
     }
-    class CustomerProfileController {
-        +edit()
-        +update(Request)
-        +editPassword()
-        +updatePassword(Request)
-        +deleteAvatar()
-        +submitVerification(Request)
-    }
 
-    class PaymentNotificationController {
-        +handle(Request)
-    }
-
-    class DriverDashboardController {
-        +index()
-    }
     class DriverTaskController {
         +index()
         +history()
@@ -246,38 +191,35 @@ classDiagram
         +completeTask(Request, id)
     }
 
-    Controller <|-- AuthController
-    Controller <|-- PublicCarController
-    Controller <|-- SecureFileController
-    Controller <|-- AdminDashboardController
-    Controller <|-- AdminCarController
-    Controller <|-- AdminBookingController
-    Controller <|-- AdminUserController
-    Controller <|-- AdminReportController
-    Controller <|-- CustomerDashboardController
-    Controller <|-- CustomerBookingController
-    Controller <|-- CustomerPaymentController
-    Controller <|-- CustomerProfileController
-    Controller <|-- PaymentNotificationController
-    Controller <|-- DriverDashboardController
-    Controller <|-- DriverTaskController
+    class PaymentNotificationController {
+        +handle(Request)
+    }
+
+    BaseController <|-- AuthController
+    BaseController <|-- AdminBookingController
+    BaseController <|-- CustomerBookingController
+    BaseController <|-- CustomerPaymentController
+    BaseController <|-- DriverTaskController
+    BaseController <|-- PaymentNotificationController
 ```
 
-## 3. Service, Command & Ketergantungan
+---
+
+## 3. Class Diagram Service & Relasi Ketergantungan
 
 ```mermaid
 classDiagram
     class MidtransService {
         <<service>>
         +configure()$ void
-        +createSnapToken(Booking, bool forceNew=false)$ string
-        +handleNotification(notification)$ array
-        +verifySignature(orderId, statusCode, grossAmount, serverKey)$ string
+        +createSnapToken(Booking, bool forceNew)$ string
+        +handleNotification(array payload)$ array
+        +verifySignature(string orderId, string statusCode, string grossAmount, string serverKey)$ string
     }
 
     class ExpirePendingBookings {
         <<command>>
-        +signature = "bookings:expire-pending"
+        +signature: string = "bookings:expire-pending"
         +handle() int
     }
 
@@ -285,42 +227,24 @@ classDiagram
         +handle(Request, Closure, string role) Response
     }
 
-    class CustomerPaymentController
-    class PaymentNotificationController
-    class CustomerBookingController
-    class AdminBookingController
-    class Booking
-
-    CustomerPaymentController ..> MidtransService : createSnapToken / status
-    PaymentNotificationController ..> MidtransService : handleNotification / verifySignature
-    MidtransService ..> Booking : update status & data Midtrans
-    ExpirePendingBookings ..> Booking : batalkan pending kedaluwarsa
-    RoleMiddleware ..> User : cek role
-    CustomerBookingController ..> User : cek isVerified() sebelum booking
-    CustomerBookingController ..> Booking : create (scopeBlockingSlot)
-    AdminBookingController ..> Booking : updateStatus / verifyPayment
+    CustomerPaymentController ..> MidtransService : Menggunakan Snap Token API
+    PaymentNotificationController ..> MidtransService : Memproses Webhook Notification
+    MidtransService ..> Booking : Mengubah status transaksi & payment
+    ExpirePendingBookings ..> Booking : Membatalkan booking kedaluwarsa
+    RoleMiddleware ..> User : Memeriksa hak akses role pengguna
 ```
 
-## Catatan Desain
+---
 
-- Aplikasi berjalan di atas **Laravel 12** (PHP 8.3).
-- Model menggunakan atribut PHP `#[Fillable([...])]` / properti `$fillable` untuk mass-assignment.
-  Pada `User`, field `role`, `verification_status`, dan `verified_at` **sengaja tidak**
-  mass-assignable (cegah privilege-escalation / self-verify).
-- `Car.gallery` (cast `array`), `Booking` tanggal/harga (`date`, `decimal:2`), dan
-  `Booking.midtrans_response` (JSON) menggunakan **cast**.
-- Otorisasi peran disentralisasi pada `RoleMiddleware` (alias `role`). Berkas PII
-  (SIM, bukti bayar/antar) disajikan ber-otorisasi lewat `SecureFileController` dari disk privat.
-- **Verifikasi akun**: `User.verification_status` `unverified` → `pending` → `verified`.
-  Customer **wajib** `verified` (`isVerified()`) sebelum dapat membuat booking.
-- **Pembayaran**: `MidtransService` membuat Snap token & memproses notifikasi/sinkronisasi.
-  `order_id` stabil selama flow normal; token baru dipaksa hanya lewat `forceNew`.
-  `Booking.paymentDeadline()` / `isPaymentExpired()` menghitung batas waktu bayar dan
-  mengabaikan booking manual yang `payment_proof_uploaded_at` sudah terisi.
-- **Slot booking**: `scopeBlockingSlot()` menahan slot untuk `confirmed`/`ongoing`, serta
-  `pending` yang masih dalam payment window atau bukti manual sedang review.
-- **Auto-expire**: command `bookings:expire-pending` (dijadwalkan tiap menit pada
-  `routes/console.php`) membatalkan booking pending unpaid tanpa bukti review yang melewati
-  `COALESCE(payment_window_started_at, created_at)`.
-- **Resource release**: `Booking.releaseResources()` dipakai oleh admin dan webhook Midtrans
-  agar mobil/driver dibebaskan hanya bila tidak dipakai booking `ongoing` lain.
+## Penjelasan Akademis Arsitektur Class
+
+1. **Arsitektur Model View Controller (MVC)**:
+   - Seluruh Controller mewarisi (*inherits*) `App\Http\Controllers\Controller` dasar Laravel.
+   - Kelas `MidtransService` diisolasi sebagai pemisah logika bisnis (*Service Layer*) untuk menangani komunikasi HTTP dengan Midtrans Payment Gateway API.
+
+2. **Keamanan & Proteksi Atribut Model**:
+   - Model `User` membatasi masukan (*Mass Assignment Protection*) dengan menyembunyikan properti sensitif seperti `password` dan `remember_token` dari `$hidden`.
+   - Properti `role` dan `verification_status` sengaja dilarang dimasukkan melalui input formulir bebas untuk mencegah penipuan otorisasi (*Privilege Escalation*).
+
+3. **Integritas Relasi Eloquent**:
+   - Menggunakan tipe pengembalian resmi Laravel (`HasMany`, `HasOne`, `BelongsTo`) yang menjamin konsistensi query kueri ORM.

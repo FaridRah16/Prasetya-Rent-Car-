@@ -1,60 +1,64 @@
-# Transformasi ERD ke Logical Record Structure (LRS)
+# 3.2.2 Transformasi ERD ke Logical Record Structure (LRS)
 
-Dokumen ini menjelaskan langkah transformasi dari **Entity Relationship Diagram**
-([01-erd.md](01-erd.md)) menjadi **Logical Record Structure (LRS)**
-([09-logical-record-structure.md](09-logical-record-structure.md)). Transformasi
-mengubah model konseptual (entitas–relasi) menjadi model logis berupa kumpulan
-*record* (tabel) yang siap diimplementasikan pada DBMS relasional.
+Transformasi ERD ke Logical Record Structure (LRS) menjelaskan proses akademis pengubahan model konseptual basis data (*Entity Relationship Diagram*) menjadi struktur data logis (*Logical Record Structure*) berdasarkan aturan pemetaan relasi relasional baku.
 
-## Aturan Transformasi ERD → LRS
+---
 
-Transformasi mengikuti kaidah baku pemetaan relasi menjadi record:
+## 1. Aturan Baku Transformasi ERD ke LRS
 
-| No | Derajat Relasi | Aturan Penempatan |
-|----|----------------|-------------------|
-| 1 | **One-to-One (1:1)** | Foreign key ditempatkan pada salah satu record (umumnya record yang keberadaannya bergantung / opsional). |
-| 2 | **One-to-Many (1:N)** | Foreign key ditempatkan pada record di sisi **Many**. |
-| 3 | **Many-to-Many (M:N)** | Dibentuk record/tabel baru (penghubung) yang memuat primary key kedua entitas sebagai foreign key. |
-| 4 | **Atribut multivalue** | Dipisah menjadi record tersendiri **atau** disimpan sebagai struktur tertanam (mis. JSON). |
+Transformasi dilakukan berdasarkan derajat relasi antar entitas:
 
-## Identifikasi Relasi pada ERD
+| No | Jenis / Derajat Relasi | Aturan Transformasi LRS | Penerapan pada Aplikasi Prasetya Rent Car |
+|---|---|---|---|
+| 1 | **One to One (1:1)** | Kunci Utama (*Primary Key*) salah satu entitas dimasukkan sebagai Kunci Tamu (*Foreign Key*) pada entitas yang keberadaannya tergantung. | Relasi `USERS` ke `DRIVERS`: Kolom `id` dari `USERS` dimasukkan sebagai `user_id` (FK) pada entitas `DRIVERS`. |
+| 2 | **One to Many (1:N)** | Kunci Utama (*Primary Key*) entitas di sisi **One** (1) dimasukkan sebagai Kunci Tamu (*Foreign Key*) pada entitas di sisi **Many** (N). | Relasi `USERS` → `BOOKINGS` (`user_id`), `CARS` → `BOOKINGS` (`car_id`), dan `USERS` → `BOOKINGS` (`driver_id`). |
+| 3 | **Many to Many (M:N)** | Dibentuk record/tabel baru (junction table) yang memuat kumpulan Primary Key kedua entitas sebagai Foreign Key. | **Tidak Ada**. Sistem tidak memiliki relasi M:N, sehingga tidak ada tabel junction baru yang dibentuk. |
 
-Berdasarkan ERD Prasetya Rent Car terdapat **4 relasi**. Tidak ada relasi M:N,
-sehingga **tidak terbentuk tabel penghubung baru** — jumlah record pada LRS sama
-dengan jumlah entitas (**4 record**).
+---
 
-| Relasi | Derajat | Aturan | Hasil Penempatan FK |
-|--------|---------|--------|---------------------|
-| User – Driver (memiliki profil) | 1 : 1 | Aturan 1 | `user_id` pada record **drivers** |
-| User – Booking (membuat) | 1 : N | Aturan 2 | `user_id` pada record **bookings** |
-| User – Booking (ditugaskan sbg driver) | 1 : N | Aturan 2 | `driver_id` pada record **bookings** (→ `users.id`) |
-| Car – Booking (disewa) | 1 : N | Aturan 2 | `car_id` pada record **bookings** |
+## 2. Diagram Alur Proses Transformasi (Mermaid Flowchart)
 
-> **Catatan:** relasi *User ditugaskan sebagai driver* memetakan `bookings.driver_id`
-> ke **`users.id`** (akun berperan `driver`), bukan ke `drivers.id`. Profil pada record
-> `drivers` tetap terhubung ke `users` lewat `drivers.user_id`.
+```mermaid
+flowchart LR
+    subgraph Conceptual_ERD["Model Konseptual (ERD)"]
+        E1[Entitas USERS]
+        E2[Entitas CARS]
+        E3[Entitas DRIVERS]
+        E4[Entitas BOOKINGS]
+    end
 
-## Penanganan Atribut Khusus
+    subgraph Transformation_Rules["Aturan Transformasi Pemetaan"]
+        R1["1:1 -> Foreign Key user_id pada DRIVERS"]
+        R2["1:N -> Foreign Key user_id pada BOOKINGS"]
+        R3["1:N -> Foreign Key car_id pada BOOKINGS"]
+        R4["1:N -> Foreign Key driver_id pada BOOKINGS"]
+    end
 
-| Atribut | Entitas | Penanganan |
-|---------|---------|-----------|
-| `gallery` | Car | Atribut multivalue (daftar foto) disimpan sebagai **JSON array** pada satu kolom `gallery` (cast `array`), bukan tabel terpisah. |
-| `luggage_capacity`, `fuel_capacity` | Car | Kapasitas bagasi dan bensin menjadi atribut langsung pada record mobil karena diinput admin per unit kendaraan. |
-| `sim_photo`, `avatar`, `payment_proof`, `delivery_proof` | User / Booking | Hanya menyimpan **path** berkas; file fisik berada di storage (disajikan ber-otorisasi via `SecureFileController`). |
-| Koordinat `pickup_lat/lng`, `dropoff_lat/lng` | Booking | Tetap sebagai atribut `decimal(10,7)` pada record bookings. |
-| `midtrans_response` | Booking | Respons mentah Midtrans disimpan sebagai **JSON** pada satu kolom (audit trail), bukan tabel terpisah. |
-| `driver_type`, `driver_fee` | Booking | Tarif driver disimpan pada record booking agar histori biaya tidak berubah saat config tarif berubah. |
-| `payment_proof_uploaded_at`, `payment_window_started_at` | Booking | State review bukti bayar dan awal countdown disimpan sebagai timestamp, bukan tabel status terpisah. |
+    subgraph Logical_LRS["Model Logis (LRS)"]
+        L1[Record USERS]
+        L2[Record CARS]
+        L3[Record DRIVERS]
+        L4[Record BOOKINGS]
+    end
 
-## Langkah Transformasi (Ringkas)
+    E1 --> R1 & R2 & R4
+    E2 --> R3
+    E3 --> R1
+    E4 --> R2 & R3 & R4
 
-1. **Setiap entitas menjadi satu record** → `users`, `cars`, `drivers`, `bookings`.
-2. **Setiap atribut entitas menjadi field** pada record yang bersesuaian.
-3. **Tentukan primary key** tiap record (semua memakai surrogate key `id` bigint auto-increment).
-4. **Petakan relasi** sesuai tabel di atas — letakkan foreign key pada sisi yang benar.
-5. **Tarik garis penghubung** dari setiap foreign key ke primary key record yang direferensikan.
-6. **Terapkan aturan integritas** (`ON DELETE restrict` / `cascade` / `set null`) sesuai definisi migration.
+    R1 --> L3
+    R2 --> L4
+    R3 --> L4
+    R4 --> L4
+```
 
-Hasil akhir transformasi divisualisasikan pada dokumen
-[09-logical-record-structure.md](09-logical-record-structure.md) dan dirinci pada
-[10-spesifikasi-database.md](10-spesifikasi-database.md).
+---
+
+## 3. Rincian Pemetaan Atribut Khusus
+
+1. **Atribut Multivalue (Galeri Foto)**:
+   - Atribut `gallery` pada mobil disimpan dalam bentuk struktur **JSON Array** pada kolom tunggal `cars.gallery` (menggunakan Eloquent Casting `array`), sehingga tidak memerlukan tabel relasi baru.
+2. **Kunci Tamu Penugasan Driver (`bookings.driver_id`)**:
+   - Kolom `driver_id` pada entitas `BOOKINGS` mereferensikan secara langsung kolom **`users.id`** (akun pengguna ber-role `driver`), bukan `drivers.id`. Hal ini memudahkan autentikasi dan penugasan langsung dari panel Admin.
+3. **Penyimpanan Berkas Media (PII & Transaksi)**:
+   - Berkas fisik seperti foto SIM (`sim_photo`), bukti transfer (`payment_proof`), dan bukti pengantaran (`delivery_proof`) tidak disimpan sebagai BLOB di basis data, melainkan hanya menyimpan string **Path Berkas** ke storage privat server.

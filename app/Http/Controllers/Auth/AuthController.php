@@ -100,15 +100,20 @@ class AuthController extends Controller
 
     /**
      * Kirim link reset password ke email.
-     *
-     * Pesan sukses bersifat netral (tidak membocorkan apakah email terdaftar)
-     * untuk mencegah enumerasi akun.
      */
     public function sendResetLink(ForgotPasswordRequest $request)
     {
-        PasswordBroker::sendResetLink($request->only('email'));
+        try {
+            $status = PasswordBroker::sendResetLink($request->only('email'));
 
-        return back()->with('success', 'Jika email terdaftar, link reset password telah dikirim. Silakan cek email Anda.');
+            return $status === PasswordBroker::RESET_LINK_SENT
+                ? back()->with('success', 'Link reset password berhasil dikirim ke email Anda. Silakan cek Inbox atau Folder Spam.')
+                : back()->withErrors(['email' => __($status)])->with('error', __($status));
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::error('Password reset email failed: ' . $e->getMessage());
+
+            return back()->with('error', 'Gagal mengirim email reset password. Pastikan kredensial SMTP atau Google App Password Anda sudah benar.');
+        }
     }
 
     /**

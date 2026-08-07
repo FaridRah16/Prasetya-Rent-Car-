@@ -18,6 +18,12 @@
                             </div>
                         @endif
 
+                        @if(session('error'))
+                            <div class="alert alert-danger">
+                                <i class="bi bi-exclamation-triangle-fill"></i> {{ session('error') }}
+                            </div>
+                        @endif
+
                         <p class="text-muted">Masukkan email akun Anda. Jika terdaftar, kami akan mengirim link untuk mereset password.</p>
 
                         <form method="POST" action="{{ route('password.email') }}">

@@ -416,7 +416,7 @@
                                     <!-- PENGEMUDI -->
                                     <div class="spec-item-custom">
                                         <div class="spec-icon-box">
-                                            <i class="bi bi-steering"></i>
+                                            <i class="bi bi-person-badge-fill"></i>
                                         </div>
                                         <div class="spec-text-details">
                                             <span class="spec-label">Pengemudi</span>

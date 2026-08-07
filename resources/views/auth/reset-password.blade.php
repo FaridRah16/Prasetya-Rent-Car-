@@ -12,6 +12,17 @@
                         <h4 class="mb-0"><i class="bi bi-shield-lock"></i> Reset Password</h4>
                     </div>
                     <div class="card-body p-4">
+                        @if(session('success'))
+                            <div class="alert alert-success">
+                                <i class="bi bi-check-circle-fill"></i> {{ session('success') }}
+                            </div>
+                        @endif
+
+                        @if(session('error'))
+                            <div class="alert alert-danger">
+                                <i class="bi bi-exclamation-triangle-fill"></i> {{ session('error') }}
+                            </div>
+                        @endif
                         <form method="POST" action="{{ route('password.update') }}">
                             @csrf
                             <input type="hidden" name="token" value="{{ $token }}">

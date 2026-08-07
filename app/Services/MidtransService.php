@@ -152,7 +152,7 @@ class MidtransService
             return ['success' => false, 'message' => 'Missing order_id'];
         }
 
-        return DB::transaction(function () use ($notification, $orderId, $transactionStatus, $fraudStatus) {
+        $result = DB::transaction(function () use ($notification, $orderId, $transactionStatus, $fraudStatus) {
             $booking = Booking::where('order_id', $orderId)
                 ->lockForUpdate()
                 ->first();
@@ -188,7 +188,11 @@ class MidtransService
                     'transaction_status' => $transactionStatus,
                 ]);
 
-                return ['success' => true, 'booking_id' => $booking->id, 'ignored' => true];
+                return [
+                    'success' => true,
+                    'booking_id' => $booking->id,
+                    'ignored' => true,
+                ];
             }
 
             [$newPaymentStatus, $newBookingStatus] = self::mapTransactionStatus(
@@ -218,8 +222,13 @@ class MidtransService
                 $booking->update($notificationData);
             }
 
-            return ['success' => true, 'booking_id' => $booking->id];
+            return [
+                'success' => true,
+                'booking_id' => $booking->id,
+            ];
         });
+
+        return $result;
     }
 
     /**
