@@ -26,14 +26,15 @@ Homestead.json
 Homestead.yaml
 Thumbs.db
 README_DEMO.md
-README.md
 TESTING_GUIDE.md
+/FEATURES_COMPLETED.md
 
 # Dev scratch / screenshots (jangan di-commit)
 /screenshot_*.png
 /plan.md
 /PROGRESS.md
 /TASK_9_SUMMARY.md
+
 
 # Launcher scheduler spesifik-mesin (path PHP di-hardcode per komputer)
 /schedule-run.bat
