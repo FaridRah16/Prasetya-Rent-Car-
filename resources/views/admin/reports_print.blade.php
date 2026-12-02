@@ -137,7 +137,7 @@
         <div>
             <h1 class="company-title"><i class="bi bi-car-front-fill"></i> PRASETYA RENT CAR</h1>
             <p class="company-subtitle">Layanan Rental Mobil Terpercaya & Terjangkau</p>
-            <p class="company-subtitle">Jl. Utama Prasetya No. 88, Jakarta • Telp: +62 812-3456-789 • Email: info@prasetyarentcar.com</p>
+            <p class="company-subtitle">Jl. Simpang 5, Pd. Petir, Kec. Bojongsari, Kota Depok, Jawa Barat 16517 • Telp: +62 812-1309-2043 • Email: info@prasetyarentcar.com</p>
         </div>
         <div class="text-end">
             <span class="badge bg-dark fs-7 px-3 py-2">DOKUMEN RESMI</span>
@@ -274,7 +274,7 @@
     <!-- Signature Section -->
     <div class="signature-section">
         <div class="signature-box">
-            <p class="mb-1">Jakarta, {{ date('d F Y') }}</p>
+            <p class="mb-1">Depok, {{ date('d F Y') }}</p>
             <p class="fw-bold mb-5">Pengelola Prasetya Rent Car</p>
             <br>
             <p class="fw-bold text-decoration-underline mb-0">{{ Auth::user()->name }}</p>

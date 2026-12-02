@@ -45,7 +45,9 @@ class BookingController extends Controller
 
         // Mobil yang bisa dipesan: tersedia & sedang disewa (untuk tanggal lain).
         // Mobil 'maintenance' dikecualikan. Bentrok tanggal divalidasi saat store().
-        $cars = Car::whereIn('status', ['available', 'rented'])->get();
+        $cars = Car::whereIn('status', ['available', 'rented'])
+            ->whereNotNull('price_per_day')
+            ->get();
 
         // Tampilkan semua driver; ketersediaan untuk tanggal yang dipilih
         // divalidasi saat store() lewat pengecekan bentrok jadwal (overlap).
@@ -109,6 +111,12 @@ class BookingController extends Controller
             if ($car->status === 'maintenance') {
                 throw ValidationException::withMessages([
                     'car_id' => 'Mobil sedang dalam perawatan dan tidak dapat disewa',
+                ]);
+            }
+
+            if ($car->price_per_day === null) {
+                throw ValidationException::withMessages([
+                    'car_id' => 'Tarif mobil belum ditetapkan. Silakan hubungi admin.',
                 ]);
             }
 

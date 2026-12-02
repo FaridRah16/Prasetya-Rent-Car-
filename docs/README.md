@@ -31,3 +31,4 @@ Aplikasi penyewaan mobil berbasis web yang dibangun menggunakan framework **Lara
 | 8 | [08-transformasi-erd-lrs.md](08-transformasi-erd-lrs.md) | **3.2.2 Transformasi ERD ke LRS** — Aturan dan flowchart transformasi konseptual ke logis. |
 | 9 | [09-logical-record-structure.md](09-logical-record-structure.md) | **3.2.3 Logical Record Structure (LRS)** — Diagram LRS lengkap dengan penanda PK dan FK. |
 | 10 | [10-spesifikasi-database.md](10-spesifikasi-database.md) | **3.2.4 Normalisasi & 3.2.5 Spesifikasi Basis Data** — Normalisasi 1NF-3NF dan kamus data lengkap. |
+| 11 | [11-bab-iv-implementasi-dan-pengujian.md](11-bab-iv-implementasi-dan-pengujian.md) | **BAB IV Implementasi dan Pengujian** — Spesifikasi Perangkat (HW/SW), Implementasi Program, dan Pengujian (Black Box, White Box, Likert Scale). |

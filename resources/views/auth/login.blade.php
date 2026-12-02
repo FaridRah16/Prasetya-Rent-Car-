@@ -149,20 +149,7 @@
                         </div>
                     </div>
 
-                    {{-- Akun demo hanya ditampilkan di environment lokal, tidak pernah di produksi --}}
-                    @if(app()->environment('local'))
-                    <!-- Login Info -->
-                    <div class="card mt-3">
-                        <div class="card-body">
-                            <small class="text-muted">
-                                <strong>Akun Demo:</strong><br>
-                                Admin: admin@prasetyarentcar.com / password<br>
-                                Customer: siti@customer.com / password<br>
-                                Driver: budi@driver.com / password
-                            </small>
-                        </div>
-                    </div>
-                    @endif
+
                 </div>
             </div>
         </div>

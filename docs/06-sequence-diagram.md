@@ -484,7 +484,7 @@ sequenceDiagram
 
 ---
 
-## 3.3.3.12 Sequence Diagram: Verifikasi Akun & Pembayaran
+## 3.3.3.12 Sequence Diagram: Verifikasi Akun
 
 ```mermaid
 sequenceDiagram
@@ -492,38 +492,73 @@ sequenceDiagram
     actor Admin as Aktor (Admin)
     participant B as Browser
     participant R as Route (web.php)
-    participant C as Admin\UserController / BookingController
+    participant C as Admin\UserController
     participant MU as Model User
-    participant MB as Model Booking
     participant DB as Database
 
-    Admin->>B: Klik 'Verifikasi SIM' atau 'Verifikasi Pembayaran'
-    B->>R: POST /admin/users/{id}/verify  ATAU  /admin/bookings/{id}/verify-payment
-    
-    alt Verifikasi Akun SIM
-        R->>C: verifyUser($id)
-        activate C
+    Admin->>B: Klik 'Verifikasi SIM' atau 'Tolak SIM'
+    B->>R: POST /admin/users/{id}/verify
+    R->>C: verifyUser($id)
+    activate C
+    alt Keputusan: Verifikasi SIM (Terima)
         C->>MU: $user->update(['verification_status' => 'verified', 'verified_at' => now()])
         MU->>DB: UPDATE users SET verification_status = 'verified', verified_at = NOW()
-        C-->>B: Redirect + Alert 'Akun Terverifikasi'
-        deactivate C
-    else Verifikasi Pembayaran Manual
-        R->>C: verifyPayment($id)
-        activate C
-        C->>MB: $booking->update(['payment_status' => 'paid', 'status' => 'confirmed'])
-        MB->>DB: UPDATE bookings SET payment_status = 'paid', status = 'confirmed'
-        C-->>B: Redirect + Alert 'Pembayaran Diverifikasi'
-        deactivate C
+        C-->>B: Redirect + Alert 'SIM Terverifikasi'
+    else Keputusan: Tolak SIM
+        C->>MU: $user->update(['verification_status' => 'unverified'])
+        MU->>DB: UPDATE users SET verification_status = 'unverified'
+        C-->>B: Redirect + Alert 'SIM Ditolak'
     end
+    deactivate C
 ```
 
 ### Penjelasan Akademis:
-- **Tujuan**: Menyetujui pengajuan verifikasi SIM customer dan memvalidasi pembayaran transfer manual.
-- **Participant**: Admin, Browser, Route, Admin\UserController / BookingController, Model User, Model Booking, dan Database.
+- **Tujuan**: Menyetujui dokumen kelayakan SIM pengguna sebelum diperbolehkan melakukan pemesanan sewa mobil.
+- **Participant**: Admin, Browser, Route (`web.php`), Admin\UserController, Model User, dan Database.
+- **Kondisi Awal**: Dokumen foto SIM Customer berada pada status `pending`.
+- **Alur Pesan**: Admin meninjau berkas SIM dan menekan tombol verifikasi. Controller memanggil method `verifyUser()` dan memperbarui `verification_status` di basis data.
+- **Kondisi Akhir**: Akun Customer resmi terverifikasi (`verified`) atau ditolak (`unverified`).
 
 ---
 
-## 3.3.3.13 Sequence Diagram: Tugaskan Driver
+## 3.3.3.13 Sequence Diagram: Verifikasi Pembayaran
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Admin as Aktor (Admin)
+    participant B as Browser
+    participant R as Route (web.php)
+    participant C as Admin\BookingController
+    participant MB as Model Booking
+    participant DB as Database
+
+    Admin->>B: Klik 'Verifikasi Pembayaran' atau 'Tolak Resi'
+    B->>R: POST /admin/bookings/{id}/verify-payment
+    R->>C: verifyPayment($id)
+    activate C
+    alt Keputusan: Terima Pembayaran
+        C->>MB: $booking->update(['payment_status' => 'paid', 'status' => 'confirmed'])
+        MB->>DB: UPDATE bookings SET payment_status = 'paid', status = 'confirmed'
+        C-->>B: Redirect + Alert 'Pembayaran Diverifikasi & Booking Confirmed'
+    else Keputusan: Tolak Pembayaran
+        C->>MB: $booking->update(['payment_proof' => null, 'payment_status' => 'unpaid'])
+        MB->>DB: UPDATE bookings SET payment_proof = NULL, payment_status = 'unpaid'
+        C-->>B: Redirect + Alert 'Resi Ditolak & Diminta Upload Ulang'
+    end
+    deactivate C
+```
+
+### Penjelasan Akademis:
+- **Tujuan**: Mengonfirmasi keabsahan resi bukti transfer bank manual yang diunggah customer.
+- **Participant**: Admin, Browser, Route (`web.php`), Admin\BookingController, Model Booking, dan Database.
+- **Kondisi Awal**: Transaksi booking memiliki resi pembayaran manual yang diunggah customer.
+- **Alur Pesan**: Admin memeriksa bukti bayar. Controller memproses eksekusi `verifyPayment()`, mengubah `payment_status` menjadi `paid`, dan mengonfirmasi status booking menjadi `confirmed`.
+- **Kondisi Akhir**: Pembayaran terverifikasi lunas dan transaksi dikonfirmasi.
+
+---
+
+## 3.3.3.14 Sequence Diagram: Tugaskan Driver
 
 ```mermaid
 sequenceDiagram
@@ -561,7 +596,7 @@ sequenceDiagram
 
 ---
 
-## 3.3.3.14 Sequence Diagram: Lihat & Cetak Laporan
+## 3.3.3.15 Sequence Diagram: Lihat & Cetak Laporan
 
 ```mermaid
 sequenceDiagram
@@ -604,7 +639,7 @@ sequenceDiagram
 
 ---
 
-## 3.3.3.15 Sequence Diagram: Kelola Tugas & Pengantaran
+## 3.3.3.16 Sequence Diagram: Kelola Tugas & Pengantaran
 
 ```mermaid
 sequenceDiagram
@@ -645,7 +680,7 @@ sequenceDiagram
 
 ---
 
-## 3.3.3.16 Sequence Diagram: Lihat Riwayat Tugas
+## 3.3.3.17 Sequence Diagram: Lihat Riwayat Tugas
 
 ```mermaid
 sequenceDiagram
@@ -674,7 +709,7 @@ sequenceDiagram
 
 ---
 
-## 3.3.3.17 Sequence Diagram: Upload Bukti Pengantaran
+## 3.3.3.18 Sequence Diagram: Upload Bukti Pengantaran
 
 ```mermaid
 sequenceDiagram
@@ -709,7 +744,7 @@ sequenceDiagram
 
 ---
 
-## 3.3.3.18 Sequence Diagram: Logout
+## 3.3.3.19 Sequence Diagram: Logout
 
 ```mermaid
 sequenceDiagram

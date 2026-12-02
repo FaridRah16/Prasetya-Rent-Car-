@@ -9,11 +9,11 @@ return [
     |
     | Nomor WhatsApp resmi yang dipakai tombol "Hubungi Kami" di halaman
     | publik. Diisi lewat env BUSINESS_WHATSAPP (format internasional tanpa
-    | tanda '+', mis. 6281234567890).
+    | tanda '+', mis. 6281213092043).
     |
     */
 
-    'whatsapp' => env('BUSINESS_WHATSAPP', '6281234567890'),
+    'whatsapp' => env('BUSINESS_WHATSAPP', '6281213092043'),
 
     /*
     |--------------------------------------------------------------------------

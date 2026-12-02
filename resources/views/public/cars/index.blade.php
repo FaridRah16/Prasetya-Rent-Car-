@@ -428,8 +428,12 @@
 
                             <div class="car-footer-action">
                                 <div class="car-price-info">
-                                    <span class="price-amount">Rp {{ number_format($car->price_per_day, 0, ',', '.') }}</span>
-                                    <span class="price-label">/ Hari</span>
+                                    @if($car->price_per_day !== null)
+                                        <span class="price-amount">Rp {{ number_format($car->price_per_day, 0, ',', '.') }}</span>
+                                        <span class="price-label">/ Hari</span>
+                                    @else
+                                        <span class="price-amount">Tanya Admin</span>
+                                    @endif
                                 </div>
                                 <a href="{{ route('cars.show', $car->id) }}" class="btn-details-custom text-decoration-none">
                                     Lihat Detail <i class="bi bi-arrow-right"></i>

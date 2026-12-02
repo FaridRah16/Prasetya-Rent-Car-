@@ -232,7 +232,7 @@
     <div class="card-body px-4 pb-4">
         @if($filteredBookings->count() > 0)
             <div class="table-responsive">
-                <table class="table table-hover align-middle mb-0 data-table">
+                <table class="table table-hover align-middle mb-0">
                     <thead class="table-light">
                         <tr>
                             <th>No</th>
@@ -454,7 +454,7 @@
                                         <td class="text-center">
                                             <span class="badge bg-primary px-3">{{ $car->bookings_count }} Transaksi</span>
                                         </td>
-                                        <td class="text-end fw-bold">Rp {{ number_format($car->price_per_day, 0, ',', '.') }}</td>
+                                        <td class="text-end fw-bold">{{ $car->price_per_day !== null ? 'Rp ' . number_format($car->price_per_day, 0, ',', '.') : 'Tanya Admin' }}</td>
                                     </tr>
                                 @endforeach
                             </tbody>

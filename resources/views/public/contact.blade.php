@@ -161,7 +161,7 @@
                     </div>
                     <div>
                         <h6 class="mb-1 fw-bold text-dark">Alamat Kantor</h6>
-                        <p class="text-muted small mb-0">Jl. Raya Utama No. 123, Jakarta Selatan, Indonesia</p>
+                        <p class="text-muted small mb-0">Jl. Simpang 5, Pd. Petir, Kec. Bojongsari, Kota Depok, Jawa Barat 16517</p>
                     </div>
                 </div>
             </div>
@@ -174,7 +174,7 @@
                     </div>
                     <div>
                         <h6 class="mb-1 fw-bold text-dark">Telepon Hotline</h6>
-                        <p class="text-muted small mb-0">+62 812-3456-789</p>
+                        <p class="text-muted small mb-0">+62 812-1309-2043</p>
                     </div>
                 </div>
             </div>
@@ -200,7 +200,7 @@
                     </div>
                     <div>
                         <h6 class="mb-1 fw-bold text-dark">WhatsApp Business</h6>
-                        <p class="text-muted small mb-0">+62 812-3456-789</p>
+                        <p class="text-muted small mb-0">+62 812-1309-2043</p>
                     </div>
                 </div>
             </div>

@@ -51,7 +51,7 @@
     <div class="card-body">
         @if($bookings->count() > 0)
             <div class="table-responsive">
-                <table class="table table-hover data-table">
+                <table class="table table-hover align-middle">
                     <thead>
                         <tr>
                             <th>ID</th>

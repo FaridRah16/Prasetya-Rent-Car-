@@ -168,7 +168,7 @@ flowchart TD
 
 ## 3.3.2.5 Activity Diagram: Kelola Profil & Verifikasi Akun
 
-Activity Diagram ini menggambarkan pengubahan profil pengguna dan pengajuan foto SIM untuk verifikasi identitas.
+Activity Diagram ini menggambarkan pengubahan profil pengguna dan pengajuan foto SIM untuk verifikasi identitas oleh Customer.
 
 ```mermaid
 flowchart TD
@@ -444,49 +444,81 @@ flowchart TD
 
 ---
 
-## 3.3.2.12 Activity Diagram: Verifikasi Akun & Pembayaran
+## 3.3.2.12 Activity Diagram: Verifikasi Akun
 
-Activity Diagram ini menggambarkan proses verifikasi manual oleh Admin terhadap dokumen SIM Customer dan resi transfer bank.
+Activity Diagram ini menggambarkan proses peninjauan dan persetujuan foto SIM Customer oleh Admin.
 
 ```mermaid
 flowchart TD
     subgraph Swimlane_Admin["Aktor: Admin"]
-        L1([Mulai]) --> L2[Memeriksa Dokumen SIM / Resi Transfer Manual]
-        L2 --> L3{Keputusan Peninjauan}
-        L3 -->|Terima| L4[Klik Tombol 'Verifikasi']
-        L3 -->|Tolak| L5[Klik Tombol 'Tolak']
+        L1([Mulai]) --> L2[Memeriksa Foto Dokumen SIM Customer]
+        L2 --> L3{Keputusan Admin?}
+        L3 -->|Terima| L4[Klik Tombol 'Verifikasi SIM']
+        L3 -->|Tolak| L5[Klik Tombol 'Tolak Verifikasi']
     end
 
     subgraph Swimlane_System["Sistem: Laravel"]
-        L4 --> S1{Tipe Verifikasi?}
-        S1 -->|SIM Customer| S2[Update User: verification_status=verified, verified_at=now]
-        S1 -->|Bukti Transfer| S3[Update Booking: payment_status=paid, status=confirmed]
-        
-        L5 --> S4{Tipe Verifikasi?}
-        S4 -->|SIM Customer| S5[Update User: verification_status=unverified & Delete File]
-        S4 -->|Bukti Transfer| S6[Reset payment_proof=null & Restart Payment Window]
-        
-        S2 --> S7[Redirect + Alert Verifikasi Diterima]
-        S3 --> S7
-        S5 --> S8[Redirect + Alert Verifikasi Ditolak]
-        S6 --> S8
+        L4 --> S1[Route POST /admin/users/{id}/verify]
+        S1 --> S2[Update User: verification_status=verified, verified_at=now]
+        S2 --> S3[Redirect Detail User + Alert SIM Diverifikasi]
+
+        L5 --> S4[Route POST /admin/users/{id}/reject]
+        S4 --> S5[Update User: verification_status=unverified & Hapus File SIM]
+        S5 --> S6[Redirect Detail User + Alert SIM Ditolak]
     end
 
-    S7 --> L6([Selesai])
-    S8 --> L6
+    S3 --> L6([Selesai])
+    S6 --> L6
 ```
 
 ### Penjelasan Akademis:
-- **Tujuan**: Mengonfirmasi keabsahan dokumen SIM dan pembayaran transfer manual.
+- **Tujuan**: Memverifikasi keabsahan lisensi mengemudi (SIM) pengguna sebelum diizinkan menyewa kendaraan.
 - **Aktor**: Admin dan Sistem Laravel.
-- **Kondisi Awal**: Berkas SIM atau bukti bayar dalam kondisi `pending` review.
-- **Alur Proses**: Admin mengulas foto berkas. Jika diterima, sistem mengubah status menjadi `verified` / `paid`. Jika ditolak, sistem menghapus berkas dan mengembalikan status ke tingkat awal.
-- **Keputusan**: Keputusan Admin (Terima/Tolak) dan Tipe Verifikasi (SIM/Bukti Bayar).
-- **Kondisi Akhir**: Dokumen terverifikasi atau ditolak secara resmi.
+- **Kondisi Awal**: Foto SIM Customer berada pada status `pending`.
+- **Alur Proses**: Admin memeriksa fisik foto SIM pada dashboard admin. Jika memenuhi kriteria, Admin menekan 'Verifikasi SIM' dan sistem mengonversi status user menjadi `verified`. Jika ditolak, status diubah menjadi `unverified` dan berkas dihapus.
+- **Keputusan**: Keputusan Admin (Terima/Tolak).
+- **Kondisi Akhir**: Akun Customer resmi terverifikasi atau ditolak.
 
 ---
 
-## 3.3.2.13 Activity Diagram: Tugaskan Driver
+## 3.3.2.13 Activity Diagram: Verifikasi Pembayaran
+
+Activity Diagram ini menggambarkan proses verifikasi manual oleh Admin terhadap berkas resi bukti transfer bank Customer.
+
+```mermaid
+flowchart TD
+    subgraph Swimlane_Admin["Aktor: Admin"]
+        V1([Mulai]) --> V2[Memeriksa Resi Bukti Transfer Manual Customer]
+        V2 --> V3{Keputusan Verifikasi?}
+        V3 -->|Terima / Lunas| V4[Klik Tombol 'Verifikasi Pembayaran']
+        V3 -->|Tolak / Invalid| V5[Klik Tombol 'Tolak Pembayaran']
+    end
+
+    subgraph Swimlane_System["Sistem: Laravel"]
+        V4 --> S1[Route POST /admin/bookings/{id}/verify-payment]
+        S1 --> S2[Update Booking: payment_status=paid, status=confirmed]
+        S2 --> S3[Redirect Detail Booking + Alert Pembayaran Lunas]
+
+        V5 --> S4[Route POST /admin/bookings/{id}/reject-payment]
+        S4 --> S5[Reset Booking: payment_proof=null, payment_status=unpaid]
+        S5 --> S6[Redirect Detail Booking + Alert Pembayaran Ditolak]
+    end
+
+    S3 --> V6([Selesai])
+    S6 --> V6
+```
+
+### Penjelasan Akademis:
+- **Tujuan**: Memastikan dana transfer manual telah diterima pada rekening bank resmi perusahaan.
+- **Aktor**: Admin dan Sistem Laravel.
+- **Kondisi Awal**: Transaksi booking memiliki resi bukti transfer yang diunggah customer.
+- **Alur Proses**: Admin mencocokkan mutasi bank dengan gambar resi. Jika valid, Admin mengonfirmasi pembayaran dan sistem memperbarui status transaksi menjadi `paid` dan `confirmed`. Jika invalid, sistem mereset bukti bayar agar customer mengunggah resi baru.
+- **Keputusan**: Hasil Verifikasi Pembayaran (Valid/Invalid).
+- **Kondisi Akhir**: Pembayaran terverifikasi lunas atau ditolak.
+
+---
+
+## 3.3.2.14 Activity Diagram: Tugaskan Driver
 
 Activity Diagram ini menggambarkan penugasan pengemudi ke transaksi booking tertentu oleh Admin.
 
@@ -521,7 +553,7 @@ flowchart TD
 
 ---
 
-### 3.3.2.14 Activity Diagram: Lihat & Cetak Laporan
+## 3.3.2.15 Activity Diagram: Lihat & Cetak Laporan
 
 Activity Diagram ini menggambarkan pemantauan laporan transaksi, penyesuaian filter rentang tanggal & status, pengurutan data (*sorting*), serta pencetakan dokumen laporan resmi oleh Admin.
 
@@ -558,7 +590,7 @@ flowchart TD
 
 ---
 
-## 3.3.2.15 Activity Diagram: Kelola Tugas & Pengantaran
+## 3.3.2.16 Activity Diagram: Kelola Tugas & Pengantaran
 
 Activity Diagram ini menggambarkan alur Driver dalam memantau daftar tugas penjemputan dan mengawali perjalanan.
 
@@ -593,7 +625,7 @@ flowchart TD
 
 ---
 
-## 3.3.2.16 Activity Diagram: Lihat Riwayat Tugas
+## 3.3.2.17 Activity Diagram: Lihat Riwayat Tugas
 
 Activity Diagram ini menggambarkan alur Driver dalam melihat arsip tugas penjemputan yang telah selesai dilaksanakan.
 
@@ -621,7 +653,7 @@ flowchart TD
 
 ---
 
-## 3.3.2.17 Activity Diagram: Upload Bukti Pengantaran
+## 3.3.2.18 Activity Diagram: Upload Bukti Pengantaran
 
 Activity Diagram ini menggambarkan pengunggahan foto serah terima/bukti pengantaran kendaraan oleh Driver.
 
@@ -656,7 +688,7 @@ flowchart TD
 
 ---
 
-## 3.3.2.18 Activity Diagram: Logout
+## 3.3.2.19 Activity Diagram: Logout
 
 Activity Diagram ini menggambarkan proses keluar (*logout*) dari sistem oleh pengguna terautentikasi (Customer, Admin, Driver).
 

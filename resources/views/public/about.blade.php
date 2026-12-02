@@ -1,200 +1,49 @@
+@php
+    $services = [
+        ['title' => 'Rental Mobil Harian', 'desc' => 'Penyewaan kendaraan untuk kebutuhan pribadi, keluarga, aktivitas sehari-hari, dan perjalanan khusus.', 'icon' => 'bi-calendar-date-fill', 'badge' => 'Harian & Weekend', 'color' => 'bg-danger'],
+        ['title' => 'Rental Mobil Bulanan', 'desc' => 'Solusi transportasi untuk mendukung kebutuhan operasional dan mobilitas bisnis dalam jangka waktu tertentu.', 'icon' => 'bi-calendar-month-fill', 'badge' => 'Jangka Panjang', 'color' => 'bg-primary'],
+        ['title' => 'Layanan Transportasi dengan Sopir', 'desc' => 'Layanan kendaraan beserta pengemudi untuk perjalanan bisnis, kebutuhan keluarga, dan kegiatan lainnya.', 'icon' => 'bi-person-badge-fill', 'badge' => 'Driver Profesional', 'color' => 'bg-success'],
+        ['title' => 'Kerja Sama Perusahaan dan Instansi', 'desc' => 'Mendukung kebutuhan transportasi perusahaan melalui layanan penyewaan kendaraan yang dapat disesuaikan dengan kesepakatan kerja sama.', 'icon' => 'bi-building-fill-check', 'badge' => 'Corporate & B2B', 'color' => 'bg-warning text-dark'],
+    ];
+    $whatsappUrl = 'https://wa.me/' . config('business.whatsapp');
+@endphp
+
 @extends('layouts.app')
 
 @section('title', 'Tentang Kami - Prasetya Rent Car')
 
 @section('styles')
 <style>
-    .about-hero {
-        background: linear-gradient(135deg, #111827 0%, #1e293b 100%);
-        color: white;
-        padding: 4rem 0;
-        position: relative;
-        overflow: hidden;
-    }
-    
-    .about-hero::after {
-        content: '';
-        position: absolute;
-        bottom: 0;
-        left: 0;
-        right: 0;
-        height: 15px;
-        background: #ffffff;
-        border-radius: 20px 20px 0 0;
-    }
-
-    .about-image-card {
-        height: 350px;
-        background: linear-gradient(135deg, #e30613 0%, #ab040e 100%);
-        border-radius: 20px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        box-shadow: 0 10px 30px rgba(227, 6, 19, 0.15);
-        border: none;
-    }
-
-    .about-section-title {
-        font-size: 2.3rem;
-        font-weight: 800;
-        color: #0f172a;
-        position: relative;
-        display: inline-block;
-        margin-bottom: 1.5rem;
-    }
-    
-    .about-section-title::after {
-        content: '';
-        position: absolute;
-        bottom: -8px;
-        left: 0;
-        width: 50px;
-        height: 4px;
-        background: #e30613;
-        border-radius: 2px;
-    }
-
-    .advantage-card {
-        border-radius: 20px;
-        border: 1px solid #f1f5f9;
-        box-shadow: 0 10px 25px rgba(0,0,0,0.01);
-        transition: all 0.3s ease;
-        height: 100%;
-        background: #ffffff;
-    }
-
-    .advantage-card:hover {
-        transform: translateY(-5px);
-        box-shadow: 0 15px 35px rgba(0,0,0,0.04);
-        border-color: #cbd5e1;
-    }
-
-    .advantage-icon-wrapper {
-        width: 80px;
-        height: 80px;
-        border-radius: 16px;
-        margin: 0 auto 1.5rem;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: #ffffff;
-    }
-
-    /* Animations */
-    @keyframes fadeInUp {
-        from {
-            opacity: 0;
-            transform: translateY(20px);
-        }
-        to {
-            opacity: 1;
-            transform: translateY(0);
-        }
-    }
-
-    .animated-content {
-        animation: fadeInUp 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-    }
+    .about-banner { background: linear-gradient(135deg, rgba(11,17,32,.92), rgba(15,23,42,.95)), url('{{ asset('images/hero-bg.jpg') }}') center/cover; padding: 5rem 0; }
+    .about-banner-title { font-size: clamp(2.2rem, 5vw, 4rem); font-weight: 800; }
+    .service-card, .mission-card, .commitment-card { border-radius: 1rem; box-shadow: 0 10px 30px rgba(15,23,42,.07); }
+    .service-card { height: 100%; background: #fff; padding: 1.5rem; display: flex; gap: 1rem; align-items: flex-start; }
+    .service-icon, .value-icon { width: 56px; height: 56px; min-width: 56px; border-radius: 1rem; display: grid; place-items: center; color: #fff; font-size: 1.5rem; }
+    .vision-card { height: 100%; border-radius: 1rem; padding: 2rem; color: #fff; background: linear-gradient(135deg, #111827, #1e293b); }
+    .mission-card { height: 100%; padding: 2rem; background: #fff; }
+    .mission-item { display: flex; gap: 1rem; align-items: flex-start; padding: .9rem 0; border-bottom: 1px solid #e5e7eb; }
+    .mission-item:last-child { border-bottom: 0; }
+    .mission-number { width: 32px; height: 32px; min-width: 32px; display: grid; place-items: center; border-radius: 50%; background: #dc3545; color: #fff; font-weight: 700; }
+    .commitment-card { padding: 2rem; background: #fff; }
+    .about-cta { border-radius: 2rem; padding: 4.5rem 1.5rem; background: linear-gradient(110deg, #080f20 0%, #0c1428 68%, #421126 100%); box-shadow: 0 18px 40px rgba(15,23,42,.14); }
+    .about-cta p { color: #9ca3af !important; }
+    .about-wa-btn { border: 0; border-radius: 999px; background: #22d66b; color: #fff; font-weight: 700; padding: .95rem 2rem; box-shadow: 0 0 24px rgba(34,214,107,.38); transition: transform .2s ease, background .2s ease; }
+    .about-wa-btn:hover { background: #19bd5b; color: #fff; transform: translateY(-2px); }
+    .about-cars-btn { border: 1px solid #4b5563; border-radius: 999px; background: rgba(31,41,55,.72); color: #f8fafc; font-weight: 700; padding: .95rem 2rem; transition: background .2s ease, border-color .2s ease; }
+    .about-cars-btn:hover { background: #273449; border-color: #64748b; color: #fff; }
 </style>
 @endsection
 
 @section('content')
-<!-- Hero Section -->
-<div class="about-hero">
-    <div class="container text-center py-4">
-        <h1 class="fw-bold mb-2 text-white">Tentang Kami</h1>
-        <p class="text-white-50 mb-0">Kenali lebih dekat Prasetya Rent Car, penyedia sewa mobil terpercaya Anda.</p>
-    </div>
-</div>
+<section class="about-banner text-center text-white"><div class="container"><span class="badge rounded-pill bg-danger px-3 py-2 mb-3">Tentang Kami</span><h1 class="about-banner-title mb-3">Prasetya Rent Car</h1><p class="text-danger-subtle fw-bold text-uppercase mb-2">Prasetya Rent Car · Berdiri sejak 2022 · Jasa Rental Mobil</p><p class="lead text-white-50 mx-auto mb-0" style="max-width:760px;">Mengenal lebih dekat dedikasi dan komitmen kami dalam menghadirkan solusi transportasi roda empat yang profesional, nyaman, dan terpercaya.</p></div></section>
 
-<!-- About Content -->
-<div class="container my-5 animated-content">
-    <div class="row align-items-center mb-5 py-4">
-        <div class="col-lg-6 mb-4 mb-lg-0">
-            <div class="about-image-card text-center text-white">
-                <div>
-                    <i class="bi bi-car-front-fill" style="font-size: 6rem; filter: drop-shadow(0 10px 10px rgba(0,0,0,0.15));"></i>
-                    <h3 class="mt-3 fw-bold">Prasetya Rent Car</h3>
-                    <p class="text-white-50 small mb-0">Professional Car Rental Services</p>
-                </div>
-            </div>
-        </div>
-        <div class="col-lg-6 ps-lg-5">
-            <h2 class="about-section-title">Siapa Kami?</h2>
-            <p class="text-muted" style="line-height: 1.7;">
-                Prasetya Rent Car adalah perusahaan penyedia layanan rental mobil terdepan yang berkomitmen 
-                memberikan pengalaman berkendara paling aman dan menyenangkan bagi setiap pelanggan. Dengan armada terawat 
-                serta jajaran pengemudi profesional, kami siap mendukung segala keperluan mobilitas harian maupun bisnis Anda.
-            </p>
-            <p class="text-muted" style="line-height: 1.7;">
-                Kami menghadirkan portofolio unit kendaraan lengkap, mulai dari city car yang lincah hingga MPV premium keluarga, 
-                semuanya terawat secara berkala guna menjamin keselamatan perjalanan Anda.
-            </p>
-            
-            <div class="row mt-4">
-                <div class="col-6">
-                    <div class="d-flex align-items-center mb-3 text-dark fw-semibold gap-2">
-                        <i class="bi bi-check-circle-fill text-success" style="font-size: 1.25rem;"></i>
-                        <span>Armada Selalu Terawat</span>
-                    </div>
-                    <div class="d-flex align-items-center mb-3 text-dark fw-semibold gap-2">
-                        <i class="bi bi-check-circle-fill text-success" style="font-size: 1.25rem;"></i>
-                        <span>Driver Ramah & Profesional</span>
-                    </div>
-                </div>
-                <div class="col-6">
-                    <div class="d-flex align-items-center mb-3 text-dark fw-semibold gap-2">
-                        <i class="bi bi-check-circle-fill text-success" style="font-size: 1.25rem;"></i>
-                        <span>Harga Jujur & Terjangkau</span>
-                    </div>
-                    <div class="d-flex align-items-center mb-3 text-dark fw-semibold gap-2">
-                        <i class="bi bi-check-circle-fill text-success" style="font-size: 1.25rem;"></i>
-                        <span>Bantuan CS Siaga 24/7</span>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
+<section class="py-5 bg-white"><div class="container py-4"><div class="row align-items-center g-5"><div class="col-lg-6"><span class="badge rounded-pill bg-danger-subtle text-danger px-3 py-2 mb-3">Tentang Usaha</span><h2 class="fw-bold text-dark mb-3">Profil Perusahaan</h2><h4 class="fw-bold text-danger mb-4">Prasetya Rent Car</h4><p class="text-muted" style="line-height:1.85;">Prasetya Rent Car merupakan usaha yang bergerak di bidang jasa penyewaan kendaraan roda empat sejak tahun 2022. Berlokasi di Jalan Simpang 5 Pondok Petir, Sawangan, Depok, Prasetya Rent Car hadir untuk memenuhi kebutuhan transportasi masyarakat, keluarga, maupun perusahaan.</p><p class="text-muted" style="line-height:1.85;">Dengan mengutamakan pelayanan yang profesional, kenyamanan, dan kepercayaan, kami berkomitmen untuk memberikan solusi transportasi yang sesuai dengan kebutuhan pelanggan, baik untuk keperluan pribadi, perjalanan bisnis, maupun berbagai aktivitas lainnya.</p><div class="d-flex flex-wrap gap-4 mt-4 pt-3 border-top"><div><h4 class="fw-bold text-danger mb-0">2022</h4><small class="text-muted">Tahun Berdiri</small></div><div class="border-start ps-4"><h4 class="fw-bold text-danger mb-0">Sawangan, Depok</h4><small class="text-muted">Lokasi Pool & Kantor</small></div><div class="border-start ps-4"><h4 class="fw-bold text-danger mb-0">24 Jam</h4><small class="text-muted">Layanan Nonstop</small></div></div></div><div class="col-lg-6"><div class="position-relative"><img src="{{ asset('images/hero-bg.jpg') }}" alt="Armada Prasetya Rent Car" class="img-fluid rounded-4 shadow-lg w-100" style="min-height:390px;object-fit:cover;"><div class="position-absolute bottom-0 start-0 p-3 m-3 bg-dark bg-opacity-75 text-white rounded-3"><strong><i class="bi bi-shield-check text-danger me-2"></i>Prasetya Rent Car</strong><br><small class="text-white-50">Pelayanan Profesional · Kenyamanan · Kepercayaan</small></div></div></div></div></div></section>
 
-    <!-- Keunggulan Section -->
-    <div class="row mt-5 pt-4">
-        <div class="col-12 text-center mb-5">
-            <h2 class="fw-bold text-dark mb-2">Mengapa Memilih Kami?</h2>
-            <p class="text-muted">Keunggulan istimewa layanan sewa mobil di tempat kami</p>
-        </div>
-        <div class="col-md-4 mb-4">
-            <div class="card advantage-card text-center border-0 p-4">
-                <div class="card-body">
-                    <div class="advantage-icon-wrapper" style="background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);">
-                        <i class="bi bi-shield-check" style="font-size: 2.2rem;"></i>
-                    </div>
-                    <h5 class="fw-bold text-dark mb-2">Aman & Terproteksi</h5>
-                    <p class="text-muted small mb-0" style="line-height: 1.6;">Semua kendaraan kami dilindungi oleh asuransi komprehensif demi meminimalisasi kekhawatiran Anda di jalan.</p>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-4 mb-4">
-            <div class="card advantage-card text-center border-0 p-4">
-                <div class="card-body">
-                    <div class="advantage-icon-wrapper" style="background: linear-gradient(135deg, #e30613 0%, #ab040e 100%);">
-                        <i class="bi bi-headset" style="font-size: 2.2rem;"></i>
-                    </div>
-                    <h5 class="fw-bold text-dark mb-2">Customer Service 24/7</h5>
-                    <p class="text-muted small mb-0" style="line-height: 1.6;">Tim support kami senantiasa bersiap siaga melayani pemesanan atau menangani kendala darurat Anda kapan pun.</p>
-                </div>
-            </div>
-        </div>
-        <div class="col-md-4 mb-4">
-            <div class="card advantage-card text-center border-0 p-4">
-                <div class="card-body">
-                    <div class="advantage-icon-wrapper" style="background: linear-gradient(135deg, #064e3b 0%, #10b981 100%);">
-                        <i class="bi bi-cash-coin" style="font-size: 2.2rem;"></i>
-                    </div>
-                    <h5 class="fw-bold text-dark mb-2">Transparansi Harga</h5>
-                    <p class="text-muted small mb-0" style="line-height: 1.6;">Tidak ada biaya siluman atau tambahan misterius. Semua transaksi tercatat jujur dan transparan.</p>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
+<section class="py-5" style="background:#f8fafc;"><div class="container py-4"><div class="text-center mb-5"><span class="badge rounded-pill bg-danger-subtle text-danger px-3 py-2 mb-2">Solusi Transportasi</span><h2 class="fw-bold">Layanan Perusahaan</h2><p class="text-muted">Ragam pilihan layanan fleksibel dari Prasetya Rent Car untuk memenuhi kebutuhan pribadi maupun instansi.</p></div><div class="row g-4">@foreach($services as $service)<div class="col-lg-6"><div class="service-card"><div class="service-icon {{ $service['color'] }}"><i class="bi {{ $service['icon'] }}"></i></div><div><div class="d-flex justify-content-between align-items-start gap-2 mb-1"><h5 class="fw-bold mb-0">{{ $service['title'] }}</h5><span class="badge bg-light text-dark border rounded-pill">{{ $service['badge'] }}</span></div><p class="text-muted mb-0">{{ $service['desc'] }}</p></div></div></div>@endforeach</div></div></section>
+
+<section class="py-5 bg-white"><div class="container py-4"><div class="text-center mb-5"><span class="badge rounded-pill bg-danger-subtle text-danger px-3 py-2 mb-2">Landasan Nilai</span><h2 class="fw-bold">Visi dan Misi</h2><p class="text-muted">Arah dan langkah nyata kami dalam membangun layanan transportasi yang unggul dan berkelanjutan.</p></div><div class="row g-4 align-items-stretch"><div class="col-lg-5"><div class="vision-card d-flex flex-column justify-content-between"><div><div class="value-icon bg-danger mb-3"><i class="bi bi-eye-fill"></i></div><span class="badge bg-danger rounded-pill mb-2">Pandangan ke Depan</span><h3 class="fw-bold">Visi Kami</h3><p class="lead" style="line-height:1.85;">“Menjadi penyedia jasa rental mobil yang terpercaya, profesional, dan kompetitif dalam memenuhi kebutuhan transportasi masyarakat serta dunia usaha.”</p></div><div class="pt-4 border-top border-secondary"><i class="bi bi-check-circle text-danger me-2"></i>Terpercaya · Profesional · Kompetitif</div></div></div><div class="col-lg-7"><div class="mission-card"><div class="value-icon bg-primary mb-3"><i class="bi bi-list-check"></i></div><span class="badge bg-primary rounded-pill mb-2">Rencana Strategis</span><h3 class="fw-bold mb-3">Misi Kami</h3>@foreach(['Memberikan pelayanan rental mobil yang berkualitas dan berorientasi pada kepuasan pelanggan.','Menyediakan solusi transportasi yang fleksibel sesuai kebutuhan pelanggan.','Mengutamakan keamanan, kenyamanan, dan kelayakan kendaraan.','Membangun hubungan kerja sama yang profesional dengan pelanggan individu, perusahaan, dan instansi.','Mengembangkan usaha secara berkelanjutan melalui peningkatan kualitas pelayanan.'] as $index => $mission)<div class="mission-item"><div class="mission-number">{{ $index + 1 }}</div><div>{{ $mission }}</div></div>@endforeach</div></div></div></div></section>
+
+<section class="py-5" style="background:#f8fafc;"><div class="container py-3"><div class="row justify-content-center"><div class="col-lg-10"><div class="commitment-card"><div class="d-flex gap-4 align-items-start"><div class="value-icon bg-danger"><i class="bi bi-hand-thumbs-up-fill"></i></div><div><span class="badge rounded-pill bg-danger-subtle text-danger px-3 py-2 mb-2">Fondasi Usaha</span><h3 class="fw-bold">Komitmen Pelayanan</h3><p class="text-muted" style="line-height:1.85;"><strong>Prasetya Rent Car</strong> percaya bahwa kepuasan pelanggan merupakan fondasi utama dalam membangun usaha yang berkelanjutan. Oleh karena itu, kami berkomitmen untuk memberikan pelayanan yang bertanggung jawab serta membangun hubungan kerja sama yang didasari oleh kepercayaan dan profesionalisme.</p><p class="text-muted mb-0" style="line-height:1.85;">Kami berharap dapat menjadi mitra transportasi yang dapat diandalkan untuk mendukung kebutuhan perjalanan pribadi maupun kegiatan bisnis pelanggan.</p></div></div></div></div></div></section>
+
+<section class="py-5 bg-white"><div class="container py-2"><div class="about-cta text-center"><h2 class="text-white fw-bold mb-3">Bermitra Bersama Prasetya Rent Car</h2><p class="mb-4 mx-auto" style="max-width:650px;">Dapatkan solusi armada terbaik untuk pribadi, keluarga, maupun kontrak kerja sama perusahaan Anda.</p><div class="d-flex justify-content-center gap-3 flex-wrap"><a href="{{ $whatsappUrl }}" target="_blank" rel="noopener noreferrer" class="about-wa-btn"><i class="bi bi-whatsapp me-2"></i>Hubungi Kami via WhatsApp</a><a href="{{ route('cars.index') }}" class="about-cars-btn"><i class="bi bi-car-front-fill me-2"></i>Lihat Pilihan Armada</a></div></div></div></section>
 @endsection

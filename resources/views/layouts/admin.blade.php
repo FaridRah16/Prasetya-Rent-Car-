@@ -203,6 +203,20 @@
             }
         }
         
+        /* Fix Giant SVG Arrows in Pagination */
+        .pagination svg, nav svg {
+            width: 1rem !important;
+            height: 1rem !important;
+            max-width: 16px !important;
+            max-height: 16px !important;
+            display: inline-block !important;
+            vertical-align: middle;
+        }
+        .pagination .page-item .page-link {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
     </style>
     @yield('styles')
 </head>

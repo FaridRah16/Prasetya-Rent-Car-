@@ -448,7 +448,11 @@
             <h2 class="car-voxy-title">{{ $car->name }}</h2>
             
             <h3 class="fw-extrabold text-danger mb-3">
-                Rp {{ number_format($car->price_per_day, 0, ',', '.') }} <span class="text-muted fs-6 font-weight-normal">/ Hari</span>
+                @if($car->price_per_day !== null)
+                    Rp {{ number_format($car->price_per_day, 0, ',', '.') }} <span class="text-muted fs-6 font-weight-normal">/ Hari</span>
+                @else
+                    Tanya Admin
+                @endif
             </h3>
 
             @php $rentedUntil = optional($car->activeBooking)->end_date; @endphp

@@ -10,7 +10,7 @@ Sistem ini memiliki **4 Aktor Utama**:
 
 1. **Guest (Pengunjung Publik)**: Pengguna yang belum melakukan login. Dapat melakukan registrasi, login, serta melihat beranda dan katalog mobil.
 2. **Customer (Pelanggan)**: Pengguna terautentikasi yang melakukan pemesanan rental mobil, mengelola profil & verifikasi SIM, serta melakukan pembayaran (manual / Midtrans).
-3. **Admin (Pengelola Sistem)**: Pengguna terautentikasi dengan hak akses penuh untuk mengelola armada mobil, pengguna/driver, verifikasi akun & pembayaran, penugasan driver, dan melihat laporan.
+3. **Admin (Pengelola Sistem)**: Pengguna terautentikasi dengan hak akses penuh untuk mengelola armada mobil, pengguna/driver, verifikasi akun customer, verifikasi pembayaran manual, penugasan driver, dan melihat laporan.
 4. **Driver (Pengemudi)**: Pengguna terautentikasi yang bertugas mengelola tugas penjemputan, mengunggah bukti pengantaran, dan melihat riwayat tugas.
 
 ---
@@ -37,9 +37,10 @@ flowchart LR
         UC_Mobil["Kelola Mobil"]
         UC_UserDriver["Kelola User / Driver"]
         UC_KelolaBooking["Kelola Booking"]
-        UC_VerifPay["Verifikasi Akun & Pembayaran"]
+        UC_VerifAkun["Verifikasi Akun"]
+        UC_VerifPay["Verifikasi Pembayaran"]
         UC_AssignDriver["Tugaskan Driver"]
-        UC_Laporan["Lihat Laporan"]
+        UC_Laporan["Lihat & Cetak Laporan"]
 
         UC_Tugas["Kelola Tugas & Pengantaran"]
         UC_RiwayatTugas["Lihat Riwayat Tugas"]
@@ -63,6 +64,7 @@ flowchart LR
     Admin --- UC_Mobil
     Admin --- UC_UserDriver
     Admin --- UC_KelolaBooking
+    Admin --- UC_VerifAkun
     Admin --- UC_VerifPay
     Admin --- UC_AssignDriver
     Admin --- UC_Laporan
@@ -90,9 +92,10 @@ flowchart LR
 | 7 | **Kelola Mobil** | Admin | `GET/POST/PUT/DELETE /admin/cars` | `App\Http\Controllers\Admin\CarController` |
 | 8 | **Kelola User / Driver** | Admin | `GET/POST/PUT/DELETE /admin/users` | `App\Http\Controllers\Admin\UserController` |
 | 9 | **Kelola Booking** | Admin | `GET/POST /admin/bookings`, `POST .../update-status` | `App\Http\Controllers\Admin\BookingController` |
-| 10 | **Verifikasi Akun & Pembayaran** | Admin | `POST /admin/users/{id}/verify`, `POST .../verify-payment` | `App\Http\Controllers\Admin\UserController`, `BookingController` |
-| 11 | **Tugaskan Driver** | Admin | `POST /admin/bookings/{id}/assign-driver` | `App\Http\Controllers\Admin\BookingController@assignDriver` |
-| 12 | **Lihat Laporan** | Admin | `GET /admin/reports` | `App\Http\Controllers\Admin\ReportController@index` |
-| 13 | **Kelola Tugas & Pengantaran** | Driver | `GET /driver/tasks`, `POST /driver/tasks/{id}/start` | `App\Http\Controllers\Driver\TaskController@index/startTask` |
-| 14 | **Lihat Riwayat Tugas** | Driver | `GET /driver/tasks/history` | `App\Http\Controllers\Driver\TaskController@history` |
-| 15 | **Upload Bukti Pengantaran** | Driver | `POST /driver/tasks/{id}/complete` | `App\Http\Controllers\Driver\TaskController@completeTask` |
+| 10 | **Verifikasi Akun** | Admin | `POST /admin/users/{id}/verify` | `App\Http\Controllers\Admin\UserController@verifyUser` |
+| 11 | **Verifikasi Pembayaran** | Admin | `POST /admin/bookings/{id}/verify-payment` | `App\Http\Controllers\Admin\BookingController@verifyPayment` |
+| 12 | **Tugaskan Driver** | Admin | `POST /admin/bookings/{id}/assign-driver` | `App\Http\Controllers\Admin\BookingController@assignDriver` |
+| 13 | **Lihat & Cetak Laporan** | Admin | `GET /admin/reports` | `App\Http\Controllers\Admin\ReportController@index` |
+| 14 | **Kelola Tugas & Pengantaran** | Driver | `GET /driver/tasks`, `POST /driver/tasks/{id}/start` | `App\Http\Controllers\Driver\TaskController@index/startTask` |
+| 15 | **Lihat Riwayat Tugas** | Driver | `GET /driver/tasks/history` | `App\Http\Controllers\Driver\TaskController@history` |
+| 16 | **Upload Bukti Pengantaran** | Driver | `POST /driver/tasks/{id}/complete` | `App\Http\Controllers\Driver\TaskController@completeTask` |

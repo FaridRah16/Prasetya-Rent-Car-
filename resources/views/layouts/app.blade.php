@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta http-equiv="X-UA-Compatible" content="ie=edge">
     <title>@yield('title', 'Prasetya Rent Car')</title>
+    <link rel="icon" type="image/x-icon" href="{{ asset('favicon.ico') }}">
+    <link rel="shortcut icon" href="{{ asset('favicon.ico') }}" type="image/x-icon">
     
     <!-- Bootstrap 5 CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -89,7 +91,7 @@
         }
         
         .navbar-custom {
-            background-color: #e30613 !important;
+            background: linear-gradient(135deg, #e30613 0%, #d90412 100%) !important;
             border-radius: 50px;
             padding: 10px 24px !important;
             box-shadow: 0 8px 20px rgba(227, 6, 19, 0.15);
@@ -104,6 +106,18 @@
             align-items: center;
             gap: 8px;
             line-height: 1;
+            white-space: nowrap;
+        }
+
+        .navbar-custom .navbar-logo-img {
+            width: 48px;
+            height: 48px;
+            object-fit: contain;
+            border-radius: 50%;
+            background: #ffffff;
+            padding: 3px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+            flex-shrink: 0;
         }
         
         .navbar-custom .navbar-brand i {
@@ -123,6 +137,7 @@
             display: flex;
             align-items: center;
             gap: 6px;
+            white-space: nowrap;
         }
         
         .navbar-custom .nav-link:hover {
@@ -151,6 +166,7 @@
             align-items: center;
             gap: 4px;
             text-decoration: none;
+            white-space: nowrap;
         }
         
         .navbar-custom .btn-daftar-pill:hover {
@@ -198,6 +214,141 @@
         .navbar-custom .navbar-toggler-icon {
             filter: invert(1) grayscale(100%) brightness(200%);
         }
+
+        @media (min-width: 992px) {
+            .navbar-custom .container-fluid {
+                column-gap: 18px;
+                flex-wrap: nowrap;
+            }
+
+            .navbar-custom .navbar-collapse {
+                min-width: 0;
+            }
+
+            .navbar-custom .navbar-nav {
+                flex-wrap: nowrap;
+            }
+
+            .navbar-custom .nav-link {
+                padding: 8px 12px !important;
+                font-size: .9rem;
+            }
+        }
+
+        @media (min-width: 992px) and (max-width: 1199.98px) {
+            .navbar-custom {
+                padding: 9px 16px !important;
+            }
+
+            .navbar-custom .navbar-brand {
+                font-size: 1.08rem;
+                gap: 7px;
+            }
+
+            .navbar-custom .navbar-logo-img {
+                width: 42px;
+                height: 42px;
+            }
+
+            .navbar-custom .nav-link {
+                padding: 7px 8px !important;
+                font-size: .8rem;
+            }
+
+            .navbar-custom .btn-daftar-pill {
+                padding: 7px 14px !important;
+                font-size: .78rem;
+            }
+        }
+
+        @media (max-width: 991.98px) {
+            .custom-navbar-container {
+                padding: 6px 10px 0;
+            }
+
+            .navbar-custom {
+                border-radius: 28px;
+                padding: 8px 12px 10px !important;
+                box-shadow: 0 10px 24px rgba(227, 6, 19, .22);
+            }
+
+            .navbar-custom .navbar-brand {
+                font-size: .86rem;
+                gap: 7px;
+            }
+
+            .navbar-custom .navbar-logo-img {
+                width: 32px;
+                height: 32px;
+                padding: 2px;
+            }
+
+            .navbar-custom .navbar-toggler {
+                padding: 3px 5px;
+            }
+
+            .navbar-custom .navbar-toggler-icon {
+                width: 1.35rem;
+                height: 1.35rem;
+            }
+
+            .navbar-custom .navbar-collapse {
+                margin-top: 10px;
+                padding-top: 8px;
+                border-top: 1px solid rgba(255, 255, 255, .2);
+            }
+
+            .navbar-custom .navbar-nav {
+                align-items: stretch !important;
+                gap: 2px;
+            }
+
+            .navbar-custom .nav-link {
+                width: 100%;
+                padding: 10px 12px !important;
+                border-radius: 12px;
+                font-size: .88rem;
+                justify-content: flex-start;
+            }
+
+            .navbar-custom .nav-link i {
+                display: inline-block !important;
+                width: 20px;
+                text-align: center;
+                margin-right: 7px;
+            }
+
+            .navbar-custom .nav-item .active {
+                background: rgba(0, 0, 0, .22) !important;
+            }
+
+            .navbar-custom .btn-daftar-pill,
+            .navbar-custom .dropdown {
+                width: 100%;
+                margin-left: 0 !important;
+                margin-top: 4px;
+            }
+
+            .navbar-custom .btn-daftar-pill {
+                justify-content: center;
+            }
+
+        }
+
+        /* Fix Giant SVG Arrows in Pagination */
+        .pagination svg, nav svg {
+            width: 1rem !important;
+            height: 1rem !important;
+            max-width: 16px !important;
+            max-height: 16px !important;
+            display: inline-block !important;
+            vertical-align: middle;
+        }
+        .pagination .page-item .page-link {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
     </style>
     
     @yield('styles')
@@ -208,7 +359,8 @@
         <nav class="navbar navbar-expand-lg navbar-custom">
             <div class="container-fluid">
                 <a class="navbar-brand" href="{{ route('home') }}">
-                    <i class="bi bi-car-front-fill"></i> Prasetya Rent Car
+                    <img src="{{ asset('favicon.ico') }}" alt="Logo Prasetya Rent Car" class="navbar-logo-img">
+                    <span>Prasetya Rent Car</span>
                 </a>
                 <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
                     <span class="navbar-toggler-icon"></span>
@@ -216,16 +368,16 @@
                 <div class="collapse navbar-collapse" id="navbarNav">
                     <ul class="navbar-nav ms-auto align-items-center">
                         <li class="nav-item">
-                            <a class="nav-link {{ request()->routeIs('home') ? 'active' : '' }}" href="{{ route('home') }}">Beranda</a>
+                            <a class="nav-link {{ request()->routeIs('home') ? 'active' : '' }}" href="{{ route('home') }}"><i class="bi bi-house-door d-lg-none"></i> Beranda</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link {{ request()->routeIs('cars.*') ? 'active' : '' }}" href="{{ route('cars.index') }}">Katalog Mobil</a>
+                            <a class="nav-link {{ request()->routeIs('cars.*') ? 'active' : '' }}" href="{{ route('cars.index') }}"><i class="bi bi-grid-fill d-lg-none"></i> Katalog Armada</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link {{ request()->routeIs('about') ? 'active' : '' }}" href="{{ route('about') }}">Tentang Kami</a>
+                            <a class="nav-link {{ request()->routeIs('about') ? 'active' : '' }}" href="{{ route('about') }}"><i class="bi bi-info-circle d-lg-none"></i> Tentang Kami</a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link {{ request()->routeIs('contact') ? 'active' : '' }}" href="{{ route('contact') }}">Kontak</a>
+                            <a class="nav-link {{ request()->routeIs('contact') ? 'active' : '' }}" href="{{ route('contact') }}"><i class="bi bi-telephone-fill d-lg-none"></i> Kontak & Lokasi</a>
                         </li>
                         
                         @guest
@@ -270,6 +422,7 @@
                                 </ul>
                             </li>
                         @endguest
+
                     </ul>
                 </div>
             </div>
@@ -322,9 +475,9 @@
                 <div class="col-md-4 mb-3">
                     <h5>Hubungi Kami</h5>
                     <ul class="list-unstyled text-white-50">
-                        <li><i class="bi bi-telephone-fill"></i> +62 812-3456-789</li>
+                        <li><i class="bi bi-telephone-fill"></i> +62 812-1309-2043</li>
                         <li><i class="bi bi-envelope-fill"></i> info@prasetyarentcar.com</li>
-                        <li><i class="bi bi-geo-alt-fill"></i> Jakarta, Indonesia</li>
+                        <li><i class="bi bi-geo-alt-fill"></i> Jl. Simpang 5, Pd. Petir, Kec. Bojongsari, Kota Depok, Jawa Barat 16517</li>
                     </ul>
                 </div>
             </div>

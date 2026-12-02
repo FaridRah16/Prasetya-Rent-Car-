@@ -301,7 +301,13 @@
 
                             <div class="d-flex justify-content-between align-items-center bg-light p-2.5 rounded-3 px-3">
                                 <span class="text-muted small fw-bold">Harga Sewa</span>
-                                <span class="car-price-amount">Rp {{ number_format($car->price_per_day, 0, ',', '.') }}<small class="text-muted font-weight-normal" style="font-size: 0.72rem;">/hari</small></span>
+                                <span class="car-price-amount">
+                                    @if($car->price_per_day !== null)
+                                        Rp {{ number_format($car->price_per_day, 0, ',', '.') }}<small class="text-muted font-weight-normal" style="font-size: 0.72rem;">/hari</small>
+                                    @else
+                                        Tanya Admin
+                                    @endif
+                                </span>
                             </div>
                         </div>
                     </div>
